@@ -2,7 +2,7 @@
 
 ForgeX Masjid is a standalone, multi-mosque platform for Ramadan Qur'an recitation schedules, Islamic competitions, and mosque announcements. It is an independent product repository; it does not depend on other ForgeX projects.
 
-**Status:** Phase 2 mosque vertical slice
+**Status:** Phase 3 Ramadan khatmah
 **Product version:** 0.0.1
 **Languages:** Arabic-first, with right-to-left support
 **Clients:** Flutter mobile app and React administration dashboard
@@ -25,7 +25,7 @@ scripts/
 .github/workflows/
 ```
 
-Implemented so far: the API identity and access-control foundation (Phase 1) and the mosque vertical slice (Phase 2) — mosque directory, follows, administration and staff membership across the API, the admin dashboard and the mobile app. Remaining phases are planned in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). Setup for each app is in its README: [api](apps/api/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
+Implemented so far: the API identity and access-control foundation (Phase 1) the mosque vertical slice (Phase 2) — mosque directory, follows, administration and staff membership — and Ramadan khatmah (Phase 3) — seasons, khatmah plans and day-by-day schedules with juz references, managed in the admin dashboard and shown in the mobile app with today highlighted in the mosque timezone. Each phase spans the API, the admin dashboard and the mobile app. Remaining phases are planned in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). Setup for each app is in its README: [api](apps/api/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
 
 ## Product documentation
 
