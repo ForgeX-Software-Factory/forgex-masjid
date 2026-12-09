@@ -98,3 +98,49 @@ jobs:
         run: flutter analyze
       - name: Run tests
         run: flutter test
+
+  secrets:
+    name: Scan for secrets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository with history
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks over the full history
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact --no-banner
+
+  images:
+    name: Build and smoke-test deployment images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Build API image
+        run: docker build -f infrastructure/docker/api/Dockerfile -t forgex-api:ci .
+      - name: Build admin image
+        run: >
+          docker build -f infrastructure/docker/admin/Dockerfile
+          --build-arg VITE_SUPABASE_URL=https://ci.supabase.invalid
+          --build-arg VITE_SUPABASE_PUBLISHABLE_KEY=ci-public-key
+          --build-arg VITE_API_BASE_URL=http://127.0.0.1:8080/api/v1
+          -t forgex-admin:ci .
+      - name: Start images with throwaway configuration
+        run: |
+          docker run -d --name api -p 8080:8080 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_ENV=ci \
+            -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/ci.sqlite \
+            -e CACHE_STORE=array -e QUEUE_CONNECTION=sync \
+            -e SUPABASE_URL=https://ci.supabase.invalid \
+            -e SUPABASE_AUTH_ISSUER=https://ci.supabase.invalid/auth/v1 \
+            -e SUPABASE_JWKS_URL=https://ci.supabase.invalid/auth/v1/.well-known/jwks.json \
+            -e SUPABASE_JWT_ALLOWED_ALGORITHMS=ES256 \
+            forgex-api:ci
+          docker exec api sh -c 'touch /tmp/ci.sqlite && php artisan migrate --force --no-interaction'
+          docker run -d --name admin -p 8081:8080 -e ADMIN_CONNECT_SRC="'self'" forgex-admin:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+      - name: Run smoke test against the images
+        run: scripts/smoke-test.sh http://127.0.0.1:8080 http://127.0.0.1:8081
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs api; docker logs admin

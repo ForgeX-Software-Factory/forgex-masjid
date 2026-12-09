@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.*.example
 *.pem
 *.key
 *.p12
@@ -39,3 +40,8 @@ build/
 .phpunit.cache/
 .php-cs-fixer.cache
 *.log
+
+# Deployment secrets
+infrastructure/deploy/.env.staging
+infrastructure/deploy/.env.production
+infrastructure/deploy/secrets/
