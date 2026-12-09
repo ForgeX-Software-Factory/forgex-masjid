@@ -4,8 +4,9 @@ info:
   version: 0.0.1
   description: |
     REST API for the ForgeX Masjid platform. The base path is /api/v1.
-    This document covers the identity and mosque (directory, follows,
-    administration and membership) endpoints implemented so far. Keep it
+    This document covers the identity, mosque (directory, follows,
+    administration and membership) and Ramadan khatmah endpoints implemented
+    so far. Keep it
     aligned with docs/06-API-CONTRACT.md.
 
     All errors use the shape described by the Error schema. Authorization
@@ -26,6 +27,10 @@ tags:
     description: Platform and mosque staff management of mosque profiles.
   - name: Mosque members
     description: Mosque-scoped staff role assignments.
+  - name: Ramadan
+    description: Published Ramadan seasons and khatmah schedules.
+  - name: Ramadan administration
+    description: Seasons, khatmah plans and schedules (requires khatmah.manage).
 security:
   - bearerAuth: []
 paths:
@@ -450,6 +455,388 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "503":
           $ref: "#/components/responses/AuthUnavailable"
+  /mosques/{slug}/ramadan-seasons:
+    get:
+      operationId: listPublicRamadanSeasons
+      summary: List an active mosque's published and archived (historical) seasons
+      tags:
+        - Ramadan
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Seasons, newest first. Draft seasons are never listed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Season"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /mosques/{slug}/ramadan-seasons/{seasonId}/khatmah:
+    get:
+      operationId: getPublishedKhatmah
+      summary: Get a season's published khatmah plan and schedule
+      description: |
+        Returns 404 unless the mosque is active, the season belongs to it and is
+        published or archived, and the season has a published plan. Schedule
+        rows carry juz references and short reading references only; no
+        Qur'anic text is returned (docs/09).
+      tags:
+        - Ramadan
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+        - $ref: "#/components/parameters/SeasonId"
+      responses:
+        "200":
+          description: The published plan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - season
+                      - plan
+                      - items
+                    properties:
+                      season:
+                        $ref: "#/components/schemas/Season"
+                      plan:
+                        type: object
+                        required:
+                          - id
+                          - name
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          description:
+                            type: [string, "null"]
+                          published_at:
+                            type: [string, "null"]
+                            format: date-time
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ScheduleItem"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/mosques/{mosqueId}/seasons:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+    get:
+      operationId: listMosqueSeasons
+      summary: List all of a mosque's seasons (requires khatmah.manage)
+      tags:
+        - Ramadan administration
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Seasons of every status, newest first, 50 per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                  - links
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminSeason"
+                  meta:
+                    $ref: "#/components/schemas/PaginationMeta"
+                  links:
+                    $ref: "#/components/schemas/PaginationLinks"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createSeason
+      summary: Create a draft season (requires khatmah.manage)
+      tags:
+        - Ramadan administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/SeasonFields"
+                - type: object
+                  required:
+                    - label
+                    - start_date
+                    - end_date
+      responses:
+        "201":
+          description: The created season. Timezone defaults to the mosque's.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSeasonEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/seasons/{seasonId}:
+    parameters:
+      - $ref: "#/components/parameters/SeasonId"
+    get:
+      operationId: getSeason
+      summary: Get a season with its plans (requires khatmah.manage)
+      tags:
+        - Ramadan administration
+      responses:
+        "200":
+          description: The season.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSeasonEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateSeason
+      summary: Update a season or move it forward (draft → published → archived)
+      description: |
+        Dates and timezone can change only while draft; archived seasons are
+        read-only. Publishing over another published season of the same
+        mosque fails with SEASON_OVERLAP unless a platform administrator sends
+        allow_overlap.
+      tags:
+        - Ramadan administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/SeasonFields"
+                - type: object
+                  properties:
+                    status:
+                      $ref: "#/components/schemas/SeasonStatus"
+                    allow_overlap:
+                      type: boolean
+                      description: Platform administrators only.
+      responses:
+        "200":
+          description: The updated season.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSeasonEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/seasons/{seasonId}/khatmah-plans:
+    parameters:
+      - $ref: "#/components/parameters/SeasonId"
+    post:
+      operationId: createKhatmahPlan
+      summary: Create a draft khatmah plan in a season
+      tags:
+        - Ramadan administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KhatmahPlanFields"
+      responses:
+        "201":
+          description: The created plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/khatmah-plans/{planId}:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    get:
+      operationId: getKhatmahPlan
+      summary: Get a plan with its season and schedule
+      tags:
+        - Ramadan administration
+      responses:
+        "200":
+          description: The plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateKhatmahPlan
+      summary: Rename a plan or change its description
+      tags:
+        - Ramadan administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KhatmahPlanFields"
+      responses:
+        "200":
+          description: The updated plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/khatmah-plans/{planId}/schedule:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    put:
+      operationId: replaceKhatmahSchedule
+      summary: Replace a draft plan's whole schedule atomically
+      description: |
+        Any number of rows per day; each row needs a juz range or a reading
+        reference. schedule_date is derived from day_number and the season
+        start date. Rows without display_order take the next free position in
+        their day. Published plans must be unpublished first.
+      tags:
+        - Ramadan administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    $ref: "#/components/schemas/ScheduleItemInput"
+      responses:
+        "200":
+          description: The plan with its new schedule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/khatmah-plans/{planId}/publish:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    post:
+      operationId: publishKhatmahPlan
+      summary: Publish a plan (one published plan per season)
+      description: The plan is public once its season is also published.
+      tags:
+        - Ramadan administration
+      responses:
+        "200":
+          description: The published plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/khatmah-plans/{planId}/unpublish:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    post:
+      operationId: unpublishKhatmahPlan
+      summary: Return a published plan to draft so it can be edited
+      tags:
+        - Ramadan administration
+      responses:
+        "200":
+          description: The plan, now a draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   securitySchemes:
     bearerAuth:
@@ -458,6 +845,27 @@ components:
       bearerFormat: JWT
       description: Supabase Auth access token.
   parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    SeasonId:
+      name: seasonId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     MosqueId:
       name: mosqueId
       in: path
@@ -512,7 +920,10 @@ components:
       description: |
         The request conflicts with a business rule. Codes include
         MOSQUE_ARCHIVED, MOSQUE_NOT_EDITABLE, INVALID_STATUS_TRANSITION,
-        MEMBERSHIP_EXISTS and CANNOT_MODIFY_OWN_MEMBERSHIP.
+        MEMBERSHIP_EXISTS, CANNOT_MODIFY_OWN_MEMBERSHIP, SEASON_ARCHIVED,
+        SEASON_DATES_LOCKED, SEASON_OVERLAP, SCHEDULE_OUTSIDE_SEASON,
+        KHATMAH_PLAN_PUBLISHED, KHATMAH_PLAN_EMPTY and
+        KHATMAH_PLAN_ALREADY_PUBLISHED.
       content:
         application/json:
           schema:
@@ -833,3 +1244,210 @@ components:
           type: [string, "null"]
         next:
           type: [string, "null"]
+    SeasonStatus:
+      type: string
+      enum:
+        - draft
+        - published
+        - archived
+    PrayerSlot:
+      type: string
+      enum:
+        - fajr
+        - dhuhr
+        - asr
+        - maghrib
+        - isha
+        - other
+    Season:
+      type: object
+      required:
+        - id
+        - label
+        - start_date
+        - end_date
+        - timezone
+        - status
+        - day_count
+        - today
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        hijri_year:
+          type: [integer, "null"]
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+          description: IANA timezone in which days and "today" are evaluated.
+        status:
+          $ref: "#/components/schemas/SeasonStatus"
+        day_count:
+          type: integer
+        today:
+          type: object
+          description: Computed from server time in the season timezone.
+          required:
+            - date
+            - day_number
+          properties:
+            date:
+              type: string
+              format: date
+            day_number:
+              type: [integer, "null"]
+              description: Null outside the season.
+    AdminSeason:
+      allOf:
+        - $ref: "#/components/schemas/Season"
+        - type: object
+          required:
+            - mosque_id
+          properties:
+            mosque_id:
+              type: string
+              format: uuid
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            plans:
+              type: array
+              description: Present on single-season responses.
+              items:
+                $ref: "#/components/schemas/AdminKhatmahPlan"
+    AdminSeasonEnvelope:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminSeason"
+    SeasonFields:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 120
+        hijri_year:
+          type: [integer, "null"]
+          minimum: 1400
+          maximum: 1600
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          description: On or after start_date; a season is at most 60 days.
+        timezone:
+          type: string
+    KhatmahPlanFields:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 160
+        description:
+          type: [string, "null"]
+          maxLength: 2000
+    AdminKhatmahPlan:
+      type: object
+      required:
+        - id
+        - season_id
+        - name
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        season_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: [string, "null"]
+        status:
+          type: string
+          enum:
+            - draft
+            - published
+            - archived
+        published_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        season:
+          $ref: "#/components/schemas/Season"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleItem"
+    AdminKhatmahPlanEnvelope:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminKhatmahPlan"
+    ScheduleItemInput:
+      type: object
+      required:
+        - day_number
+      properties:
+        day_number:
+          type: integer
+          minimum: 1
+        prayer_slot:
+          oneOf:
+            - $ref: "#/components/schemas/PrayerSlot"
+            - type: "null"
+        display_order:
+          type: [integer, "null"]
+          minimum: 0
+        juz_start:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 30
+        juz_end:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 30
+        reading_reference:
+          type: [string, "null"]
+          maxLength: 200
+          description: A reference such as a surah and ayah range, never ayah text.
+        notes:
+          type: [string, "null"]
+          maxLength: 500
+    ScheduleItem:
+      allOf:
+        - $ref: "#/components/schemas/ScheduleItemInput"
+        - type: object
+          required:
+            - id
+            - schedule_date
+            - display_order
+          properties:
+            id:
+              type: string
+              format: uuid
+            schedule_date:
+              type: string
+              format: date
