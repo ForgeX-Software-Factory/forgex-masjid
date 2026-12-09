@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/follows/presentation/followed_mosques_screen.dart';
+import '../features/mosques/presentation/mosque_detail_screen.dart';
+import '../features/mosques/presentation/mosque_directory_screen.dart';
+import '../features/profile/presentation/profile_screen.dart';
+import '../l10n/app_localizations.dart';
+
+final _slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+GoRouter buildRouter({String initialLocation = '/mosques'}) => GoRouter(
+  initialLocation: initialLocation,
+  routes: [
+    GoRoute(path: '/', redirect: (_, _) => '/mosques'),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => _HomeShell(shell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/mosques', builder: (_, _) => const MosqueDirectoryScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/following', builder: (_, _) => const FollowedMosquesScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/mosques/:slug',
+      // Only well-formed slugs are accepted from links or QR codes.
+      redirect: (_, state) => _slugPattern.hasMatch(state.pathParameters['slug'] ?? '') ? null : '/mosques',
+      builder: (_, state) => MosqueDetailScreen(slug: state.pathParameters['slug']!),
+    ),
+    // Public share links (QR codes) use /m/{slug}.
+    GoRoute(path: '/m/:slug', redirect: (_, state) => '/mosques/${state.pathParameters['slug']}'),
+    GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
+  ],
+);
+
+class _HomeShell extends StatelessWidget {
+  const _HomeShell({required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.mosque_outlined),
+            selectedIcon: const Icon(Icons.mosque),
+            label: l10n.tabMosques,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.favorite_border),
+            selectedIcon: const Icon(Icons.favorite),
+            label: l10n.tabFollowing,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: l10n.tabProfile,
+          ),
+        ],
+      ),
+    );
+  }
+}
