@@ -1,0 +1,93 @@
+openapi: 3.1.0
+info:
+  title: ForgeX Masjid API
+  version: 0.0.1
+  description: |
+    Initial contract scaffold for the ForgeX Masjid REST API.
+    The API base path is /api/v1. This document currently describes only
+    representative directory and identity endpoints; it is not yet a complete
+    implementation contract. Keep it aligned with docs/06-API-CONTRACT.md.
+servers:
+  - url: https://api.example.invalid/api/v1
+    description: Placeholder; replace when a deployment environment is selected.
+tags:
+  - name: Mosques
+    description: Public mosque directory and discovery.
+  - name: Identity
+    description: Authenticated user profile operations.
+security:
+  - bearerAuth: []
+paths:
+  /mosques:
+    get:
+      operationId: listMosques
+      summary: List active public mosques
+      tags:
+        - Mosques
+      security: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: A paginated list of active public mosques.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                  - links
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  meta:
+                    type: object
+                    additionalProperties: true
+                  links:
+                    type: object
+                    additionalProperties: true
+        "400":
+          description: The query parameters are invalid.
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the authenticated user's profile
+      tags:
+        - Identity
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The current user's profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: The identity token is missing or invalid.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
