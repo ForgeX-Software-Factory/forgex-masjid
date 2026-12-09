@@ -42,6 +42,11 @@ class Mosque extends Model
         return $this->hasMany(MosqueMembership::class);
     }
 
+    public function ramadanSeasons(): HasMany
+    {
+        return $this->hasMany(RamadanSeason::class);
+    }
+
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(UserProfile::class, 'mosque_follows')

@@ -21,6 +21,7 @@ export interface ApiClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>
   post<T>(path: string, body?: unknown): Promise<T>
   patch<T>(path: string, body: unknown): Promise<T>
+  put<T>(path: string, body: unknown): Promise<T>
   delete<T = void>(path: string): Promise<T>
 }
 
@@ -64,6 +65,7 @@ export function createApiClient(baseUrl: string, tokens: TokenSource, fetchImpl:
     get: (path, options) => request('GET', path, options),
     post: (path, body) => request('POST', path, { body }),
     patch: (path, body) => request('PATCH', path, { body }),
+    put: (path, body) => request('PUT', path, { body }),
     delete: (path) => request('DELETE', path),
   }
 }

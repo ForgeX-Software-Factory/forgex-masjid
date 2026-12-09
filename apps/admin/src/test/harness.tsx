@@ -26,6 +26,7 @@ export function fakeApi(handlers: Record<string, Handler>) {
     get: (path) => call('GET', path) as never,
     post: (path, body) => call('POST', path, body) as never,
     patch: (path, body) => call('PATCH', path, body) as never,
+    put: (path, body) => call('PUT', path, body) as never,
     delete: (path) => call('DELETE', path) as never,
   }
   return { api, calls }

@@ -41,6 +41,42 @@
   "errorForbidden": "ليست لديك صلاحية لهذا الإجراء.",
   "errorRateLimited": "طلبات كثيرة. انتظر قليلًا ثم حاول مجددًا.",
   "errorGeneric": "حدث خطأ غير متوقع.",
+  "khatmahTitle": "ختمة رمضان",
+  "khatmahOpen": "جدول ختمة رمضان",
+  "khatmahOpenHint": "أجزاء القراءة اليومية في المسجد",
+  "khatmahNoSeasons": "لا يوجد جدول ختمة منشور لهذا المسجد بعد.",
+  "khatmahNoPlan": "لم تُنشر خطة الختمة لهذا الموسم بعد.",
+  "khatmahSeason": "الموسم",
+  "khatmahArchived": "موسم سابق محفوظ للاطلاع فقط.",
+  "khatmahToday": "قراءة اليوم",
+  "khatmahTodayBadge": "اليوم",
+  "khatmahNothingToday": "لا توجد قراءة مجدولة لهذا اليوم.",
+  "khatmahOutsideSeason": "اليوم ({date}) خارج أيام هذا الموسم.",
+  "@khatmahOutsideSeason": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "khatmahDay": "اليوم {day}",
+  "@khatmahDay": {
+    "placeholders": { "day": { "type": "int" } }
+  },
+  "khatmahDays": "{count} يومًا",
+  "@khatmahDays": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "khatmahJuz": "الجزء {juz}",
+  "@khatmahJuz": {
+    "placeholders": { "juz": { "type": "int" } }
+  },
+  "khatmahJuzRange": "الأجزاء {start}–{end}",
+  "@khatmahJuzRange": {
+    "placeholders": { "start": { "type": "int" }, "end": { "type": "int" } }
+  },
+  "prayerFajr": "الفجر",
+  "prayerDhuhr": "الظهر",
+  "prayerAsr": "العصر",
+  "prayerMaghrib": "المغرب",
+  "prayerIsha": "العشاء",
+  "prayerOther": "أخرى",
   "configMissing": "إعدادات التطبيق غير مكتملة: {names}",
   "@configMissing": {
     "placeholders": { "names": { "type": "String" } }

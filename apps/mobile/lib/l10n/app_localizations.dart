@@ -337,6 +337,132 @@ abstract class AppLocalizations {
   /// **'حدث خطأ غير متوقع.'**
   String get errorGeneric;
 
+  /// No description provided for @khatmahTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ختمة رمضان'**
+  String get khatmahTitle;
+
+  /// No description provided for @khatmahOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'جدول ختمة رمضان'**
+  String get khatmahOpen;
+
+  /// No description provided for @khatmahOpenHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجزاء القراءة اليومية في المسجد'**
+  String get khatmahOpenHint;
+
+  /// No description provided for @khatmahNoSeasons.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد جدول ختمة منشور لهذا المسجد بعد.'**
+  String get khatmahNoSeasons;
+
+  /// No description provided for @khatmahNoPlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُنشر خطة الختمة لهذا الموسم بعد.'**
+  String get khatmahNoPlan;
+
+  /// No description provided for @khatmahSeason.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموسم'**
+  String get khatmahSeason;
+
+  /// No description provided for @khatmahArchived.
+  ///
+  /// In ar, this message translates to:
+  /// **'موسم سابق محفوظ للاطلاع فقط.'**
+  String get khatmahArchived;
+
+  /// No description provided for @khatmahToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'قراءة اليوم'**
+  String get khatmahToday;
+
+  /// No description provided for @khatmahTodayBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم'**
+  String get khatmahTodayBadge;
+
+  /// No description provided for @khatmahNothingToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد قراءة مجدولة لهذا اليوم.'**
+  String get khatmahNothingToday;
+
+  /// No description provided for @khatmahOutsideSeason.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم ({date}) خارج أيام هذا الموسم.'**
+  String khatmahOutsideSeason(String date);
+
+  /// No description provided for @khatmahDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم {day}'**
+  String khatmahDay(int day);
+
+  /// No description provided for @khatmahDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} يومًا'**
+  String khatmahDays(int count);
+
+  /// No description provided for @khatmahJuz.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجزء {juz}'**
+  String khatmahJuz(int juz);
+
+  /// No description provided for @khatmahJuzRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأجزاء {start}–{end}'**
+  String khatmahJuzRange(int start, int end);
+
+  /// No description provided for @prayerFajr.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفجر'**
+  String get prayerFajr;
+
+  /// No description provided for @prayerDhuhr.
+  ///
+  /// In ar, this message translates to:
+  /// **'الظهر'**
+  String get prayerDhuhr;
+
+  /// No description provided for @prayerAsr.
+  ///
+  /// In ar, this message translates to:
+  /// **'العصر'**
+  String get prayerAsr;
+
+  /// No description provided for @prayerMaghrib.
+  ///
+  /// In ar, this message translates to:
+  /// **'المغرب'**
+  String get prayerMaghrib;
+
+  /// No description provided for @prayerIsha.
+  ///
+  /// In ar, this message translates to:
+  /// **'العشاء'**
+  String get prayerIsha;
+
+  /// No description provided for @prayerOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخرى'**
+  String get prayerOther;
+
   /// No description provided for @configMissing.
   ///
   /// In ar, this message translates to:

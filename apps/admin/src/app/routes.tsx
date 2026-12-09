@@ -6,6 +6,8 @@ import { SignInPage } from '../modules/auth/SignInPage'
 import { MosqueCreatePage } from '../modules/mosques/MosqueCreatePage'
 import { MosqueDetailPage } from '../modules/mosques/MosqueDetailPage'
 import { MosqueListPage } from '../modules/mosques/MosqueListPage'
+import { PlanPage } from '../modules/ramadan/PlanPage'
+import { SeasonPage } from '../modules/ramadan/SeasonPage'
 
 export const routes: RouteObject[] = [
   { path: '/sign-in', element: <SignInPage /> },
@@ -20,6 +22,8 @@ export const routes: RouteObject[] = [
       { path: 'mosques', element: <MosqueListPage /> },
       { path: 'mosques/new', element: <MosqueCreatePage /> },
       { path: 'mosques/:mosqueId', element: <MosqueDetailPage /> },
+      { path: 'seasons/:seasonId', element: <SeasonPage /> },
+      { path: 'khatmah-plans/:planId', element: <PlanPage /> },
       { path: '*', element: <p>{ar.notFound}</p> },
     ],
   },
