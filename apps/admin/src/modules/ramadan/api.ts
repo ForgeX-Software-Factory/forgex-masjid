@@ -15,10 +15,11 @@ const keys = {
   plan: (planId: string) => ['khatmah-plans', planId] as const,
 }
 
-export function useSeasons(mosqueId: string) {
+export function useSeasons(mosqueId: string, enabled = true) {
   const { api } = useServices()
   return useQuery({
     queryKey: keys.seasons(mosqueId),
+    enabled,
     queryFn: ({ signal }) => api.get<Paginated<AdminSeason>>(`/admin/mosques/${mosqueId}/seasons`, { signal }),
   })
 }
