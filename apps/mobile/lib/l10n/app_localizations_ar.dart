@@ -393,4 +393,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String configMissing(String names) {
     return 'إعدادات التطبيق غير مكتملة: $names';
   }
+
+  @override
+  String get announcementsTitle => 'الإعلانات';
+
+  @override
+  String get announcementsOpen => 'إعلانات المسجد';
+
+  @override
+  String get announcementsOpenHint => 'الدروس والمواعيد والأخبار';
+
+  @override
+  String get announcementsNone => 'لا توجد إعلانات حالية لهذا المسجد.';
+
+  @override
+  String get announcementTitle => 'إعلان';
+
+  @override
+  String get announcementUnavailable => 'لم يعد هذا الإعلان متاحًا.';
+
+  @override
+  String get notificationView => 'عرض';
 }

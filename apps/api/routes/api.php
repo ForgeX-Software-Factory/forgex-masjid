@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\AccessControl\Presentation\Http\Controllers\MosqueMemberController;
+use App\Modules\Announcements\Presentation\Http\Controllers\AdminAnnouncementController;
+use App\Modules\Announcements\Presentation\Http\Controllers\PublicAnnouncementController;
 use App\Modules\Competitions\Presentation\Http\Controllers\AdminCompetitionController;
 use App\Modules\Competitions\Presentation\Http\Controllers\AdminQuestionController;
 use App\Modules\Competitions\Presentation\Http\Controllers\ParticipationController;
@@ -9,6 +11,7 @@ use App\Modules\Follows\Presentation\Http\Controllers\MosqueFollowController;
 use App\Modules\Identity\Presentation\Http\Controllers\MeController;
 use App\Modules\Mosques\Presentation\Http\Controllers\AdminMosqueController;
 use App\Modules\Mosques\Presentation\Http\Controllers\PublicMosqueController;
+use App\Modules\Notifications\Presentation\Http\Controllers\DeviceTokenController;
 use App\Modules\Ramadan\Presentation\Http\Controllers\AdminKhatmahPlanController;
 use App\Modules\Ramadan\Presentation\Http\Controllers\AdminSeasonController;
 use App\Modules\Ramadan\Presentation\Http\Controllers\PublicRamadanController;
@@ -33,7 +36,16 @@ Route::get('/competitions/{competition}', [PublicCompetitionController::class, '
 Route::get('/competitions/{competition}/leaderboard', [PublicCompetitionController::class, 'leaderboard'])
     ->whereUuid('competition');
 
+// Announcements: only published ones inside their publication window.
+Route::get('/mosques/{slug}/announcements', [PublicAnnouncementController::class, 'index'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->whereUuid('announcement');
+
 Route::middleware('supabase.auth')->group(function (): void {
+    // Push tokens of the caller's devices.
+    Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
+    Route::delete('/device-tokens/{deviceToken}', [DeviceTokenController::class, 'destroy'])->whereUuid('deviceToken');
+
     // Participation: server time, server-side scoring, per-user rate limit.
     Route::post('/competitions/{competition}/attempts', [ParticipationController::class, 'start'])->whereUuid('competition');
     Route::get('/competitions/{competition}/my-result', [ParticipationController::class, 'myResult'])
@@ -85,5 +97,13 @@ Route::middleware('supabase.auth')->group(function (): void {
         Route::put('/competitions/{competition}/question-order', [AdminQuestionController::class, 'reorder'])->whereUuid('competition');
         Route::patch('/questions/{question}', [AdminQuestionController::class, 'update'])->whereUuid('question');
         Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy'])->whereUuid('question');
+
+        Route::get('/mosques/{mosque}/announcements', [AdminAnnouncementController::class, 'index'])->whereUuid('mosque');
+        Route::post('/mosques/{mosque}/announcements', [AdminAnnouncementController::class, 'store'])->whereUuid('mosque');
+        Route::get('/announcements/{announcement}', [AdminAnnouncementController::class, 'show'])->whereUuid('announcement');
+        Route::patch('/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->whereUuid('announcement');
+        foreach (['publish', 'unpublish', 'archive'] as $action) {
+            Route::post("/announcements/{announcement}/{$action}", [AdminAnnouncementController::class, $action])->whereUuid('announcement');
+        }
     });
 });

@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Models\Mosque;
 use App\Modules\AccessControl\Presentation\Policies\MosquePolicy;
+use App\Modules\Notifications\Application\PushGateway;
+use App\Modules\Notifications\Infrastructure\DisabledPushGateway;
+use App\Modules\Notifications\Infrastructure\FcmPushGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +20,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // FCM when credentials are configured; otherwise campaigns are skipped.
+        $this->app->singleton(PushGateway::class, function (): PushGateway {
+            $gateway = new FcmPushGateway(
+                (string) config('services.fcm.project_id', ''),
+                (string) config('services.fcm.credentials_path', ''),
+                (int) config('services.fcm.timeout_seconds', 10),
+            );
+
+            return $gateway->isConfigured() ? $gateway : new DisabledPushGateway;
+        });
     }
 
     /**

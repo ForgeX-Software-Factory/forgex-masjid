@@ -47,6 +47,14 @@ return [
         'jwks_cache_seconds' => (int) env('SUPABASE_JWKS_CACHE_SECONDS', 300),
     ],
 
+    'fcm' => [
+        // Firebase project id and the path to a service-account JSON key stored
+        // outside the repository (server-only; never in client builds).
+        'project_id' => env('FCM_PROJECT_ID', ''),
+        'credentials_path' => env('FCM_CREDENTIALS_PATH', ''),
+        'timeout_seconds' => (int) env('FCM_TIMEOUT_SECONDS', 10),
+    ],
+
     'mosque_links' => [
         // Public base URL for mosque deep links / QR codes, e.g. https://masjid.example/m
         'base_url' => env('MOSQUE_PUBLIC_LINK_BASE_URL'),

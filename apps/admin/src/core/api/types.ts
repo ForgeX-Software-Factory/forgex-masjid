@@ -230,3 +230,35 @@ export interface ResultsPage {
   data: ResultRow[]
   meta: { current_page: number; last_page: number; per_page: number; total: number; in_progress: number; submitted: number }
 }
+
+/** Stored announcement status; scheduled and expired are derived by the API. */
+export type AnnouncementStatus = 'draft' | 'published' | 'archived'
+
+export type AnnouncementEffectiveStatus = 'draft' | 'scheduled' | 'published' | 'expired' | 'archived'
+
+export interface Announcement {
+  id: string
+  mosque_id: string
+  title: string
+  body: string
+  status: AnnouncementStatus
+  effective_status: AnnouncementEffectiveStatus
+  publish_at: string | null
+  expires_at: string | null
+  notify_followers: boolean
+  notification_dispatched_at: string | null
+  notifications?: { queued: number; sent: number; failed: number }
+  server_time: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AnnouncementInput {
+  title?: string
+  body?: string
+  publish_at?: string | null
+  expires_at?: string | null
+  notify_followers?: boolean
+}
+
+export type AnnouncementTransition = 'publish' | 'unpublish' | 'archive'

@@ -2,7 +2,7 @@
 
 ForgeX Masjid is a standalone, multi-mosque platform for Ramadan Qur'an recitation schedules, Islamic competitions, and mosque announcements. It is an independent product repository; it does not depend on other ForgeX projects.
 
-**Status:** Phase 4 Competitions
+**Status:** Phase 5 Announcements and notifications
 **Product version:** 0.0.1
 **Languages:** Arabic-first, with right-to-left support
 **Clients:** Flutter mobile app and React administration dashboard
@@ -25,7 +25,7 @@ scripts/
 .github/workflows/
 ```
 
-Implemented so far: the API identity and access-control foundation (Phase 1) the mosque vertical slice (Phase 2) — mosque directory, follows, administration and staff membership — Ramadan khatmah (Phase 3) — seasons, khatmah plans and day-by-day schedules with juz references, shown with today highlighted in the mosque timezone — and competitions (Phase 4) — questions with server-side scoring, attempt limits, answers hidden until results are published, and a leaderboard. Each phase spans the API, the admin dashboard and the mobile app. Remaining phases are planned in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). Setup for each app is in its README: [api](apps/api/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
+Implemented so far: the API identity and access-control foundation (Phase 1) the mosque vertical slice (Phase 2) — mosque directory, follows, administration and staff membership — Ramadan khatmah (Phase 3) — seasons, khatmah plans and day-by-day schedules with juz references, shown with today highlighted in the mosque timezone — and competitions (Phase 4) — questions with server-side scoring, attempt limits, answers hidden until results are published, and a leaderboard — and announcements and notifications (Phase 5) — scheduled announcements visible only inside their publication window, device token registration, and queued FCM push to mosque followers that is sent once per person and never rolls back publication. Each phase spans the API, the admin dashboard and the mobile app. Remaining phases are planned in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). Setup for each app is in its README: [api](apps/api/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
 
 ## Product documentation
 

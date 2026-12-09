@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/auth_repository.dart';
 import '../core/network/dio_factory.dart';
+import '../features/announcements/data/announcement_repository.dart';
 import '../features/competitions/data/competition_repository.dart';
 import '../features/mosques/data/mosque_repository.dart';
+import '../features/notifications/application/push_registration.dart';
+import '../features/notifications/data/device_token_repository.dart';
+import '../features/notifications/domain/push_messaging.dart';
 import '../features/profile/data/profile_repository.dart';
 import '../features/ramadan/data/ramadan_repository.dart';
 import 'app_config.dart';
@@ -35,4 +39,19 @@ final ramadanRepositoryProvider = Provider<RamadanRepository>((ref) => HttpRamad
 
 final competitionRepositoryProvider = Provider<CompetitionRepository>(
   (ref) => HttpCompetitionRepository(ref.watch(dioProvider)),
+);
+
+final announcementRepositoryProvider = Provider<AnnouncementRepository>(
+  (ref) => HttpAnnouncementRepository(ref.watch(dioProvider)),
+);
+
+/// Overridden in main() with Firebase when the build is configured for push.
+final pushMessagingProvider = Provider<PushMessaging>((ref) => const DisabledPushMessaging());
+
+final deviceTokenRepositoryProvider = Provider<DeviceTokenRepository>(
+  (ref) => HttpDeviceTokenRepository(ref.watch(dioProvider)),
+);
+
+final pushRegistrationProvider = Provider<PushRegistration>(
+  (ref) => PushRegistration(ref.watch(pushMessagingProvider), ref.watch(deviceTokenRepositoryProvider)),
 );

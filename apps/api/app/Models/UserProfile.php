@@ -36,6 +36,11 @@ class UserProfile extends Authenticatable
         return $this->hasMany(MosqueMembership::class);
     }
 
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
+
     public function followedMosques(): BelongsToMany
     {
         return $this->belongsToMany(Mosque::class, 'mosque_follows')

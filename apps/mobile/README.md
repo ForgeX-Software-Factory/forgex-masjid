@@ -20,6 +20,7 @@ One Arabic-first (RTL) Flutter app for worshippers across all mosques. See
 | State | `flutter_riverpod` 3 |
 | Navigation | `go_router` |
 | Localization | `flutter_localizations` + gen-l10n (`lib/l10n/app_ar.arb`) |
+| Push | `firebase_core` + `firebase_messaging` (optional; see below) |
 
 Versions are pinned exactly in `pubspec.yaml`; `pubspec.lock` is committed.
 
@@ -37,6 +38,25 @@ flutter run \
 `10.0.2.2` reaches the host machine from the Android emulator. Never pass the
 service-role key or any other secret.
 
+### Push notifications (optional)
+
+Announcement notifications use Firebase Cloud Messaging. Add the public Firebase
+client options of the app to enable them:
+
+```bash
+  --dart-define=FIREBASE_API_KEY=<api key> \
+  --dart-define=FIREBASE_APP_ID=<app id> \
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=<sender id> \
+  --dart-define=FIREBASE_PROJECT_ID=<project id> \
+  --dart-define=FIREBASE_IOS_BUNDLE_ID=<bundle id>   # iOS only
+```
+
+Without them the app runs normally and does not register for notifications.
+After sign-in the app asks for permission and registers its token with the API;
+signing out unregisters it first. Tapping a notification opens the announcement.
+iOS additionally needs the Push Notifications capability and an APNs key uploaded
+to the Firebase project. FCM server credentials never belong in the app.
+
 ## Checks
 
 ```bash
@@ -51,7 +71,8 @@ flutter test
 lib/
   app/        config, providers, router, MaterialApp
   core/       auth boundary, Dio + interceptor, API errors, theme, state widgets
-  features/   mosques, follows, auth, profile (data / domain / presentation)
+  features/   mosques, follows, auth, profile, ramadan, competitions, announcements,
+              notifications (data / domain / presentation)
   l10n/       Arabic strings (generated Dart files are committed)
 ```
 

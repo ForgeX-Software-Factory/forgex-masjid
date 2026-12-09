@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/notifications/presentation/push_host.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 
@@ -17,6 +18,7 @@ class ForgeXMasjidApp extends StatefulWidget {
 
 class _ForgeXMasjidAppState extends State<ForgeXMasjidApp> {
   late final GoRouter _router = widget.router ?? buildRouter();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
@@ -32,6 +34,9 @@ class _ForgeXMasjidAppState extends State<ForgeXMasjidApp> {
       GlobalCupertinoLocalizations.delegate,
     ],
     routerConfig: _router,
+    scaffoldMessengerKey: _messengerKey,
+    builder: (context, child) =>
+        PushNotificationsHost(router: _router, messengerKey: _messengerKey, child: child ?? const SizedBox.shrink()),
   );
 }
 

@@ -50,6 +50,24 @@ php artisan forgex:grant-platform-admin <supabase-auth-user-uuid> --confirm
 
 The command requires explicit confirmation and does not expose a public promotion endpoint.
 
+## Queue, scheduler and push notifications
+
+Announcement notifications are sent by queued jobs. In every deployed environment run a queue worker and the scheduler next to the API:
+
+```powershell
+php artisan queue:work --tries=5
+php artisan schedule:work   # or a cron entry running `php artisan schedule:run` every minute
+```
+
+The scheduler runs `notifications:dispatch-due` every minute. It starts follower notifications for announcements whose publish time has arrived, and re-queues deliveries left behind by a crashed worker.
+
+Push delivery uses Firebase Cloud Messaging HTTP v1 with a service account:
+
+- `FCM_PROJECT_ID`: the Firebase project id.
+- `FCM_CREDENTIALS_PATH`: the absolute path to the service-account JSON key. Keep the file outside the repository, readable only by the API user, and never put it in a client build.
+
+When either value is empty, push is disabled: announcements still publish, and notification campaigns are skipped with a log warning.
+
 ## API and checks
 
 - `GET /api/v1/me` — requires a valid Supabase access token.

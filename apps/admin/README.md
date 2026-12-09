@@ -52,7 +52,7 @@ src/
   core/         api client, auth gateway, permissions (UI hints only), Arabic strings
   components/   shared accessible UI
   layouts/
-  modules/      auth, mosques, members
+  modules/      auth, mosques, members, ramadan, competitions, announcements
 ```
 
 Navigation and button visibility follow `my_permissions` from the API as a
