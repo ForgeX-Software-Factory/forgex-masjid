@@ -52,6 +52,11 @@ class Mosque extends Model
         return $this->hasMany(Competition::class);
     }
 
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(Announcement::class);
+    }
+
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(UserProfile::class, 'mosque_follows')
