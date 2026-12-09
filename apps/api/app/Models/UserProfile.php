@@ -36,8 +36,19 @@ class UserProfile extends Authenticatable
         return $this->hasMany(MosqueMembership::class);
     }
 
+    public function followedMosques(): BelongsToMany
+    {
+        return $this->belongsToMany(Mosque::class, 'mosque_follows')
+            ->withPivot('created_at');
+    }
+
     public function hasPlatformRole(string $code): bool
     {
         return $this->platformRoles()->where('code', $code)->exists();
+    }
+
+    public function isPlatformAdmin(): bool
+    {
+        return $this->hasPlatformRole('platform_admin');
     }
 }
