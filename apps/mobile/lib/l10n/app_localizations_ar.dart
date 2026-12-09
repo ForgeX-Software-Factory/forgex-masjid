@@ -206,6 +206,190 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerOther => 'أخرى';
 
   @override
+  String get competitionsTitle => 'المسابقات';
+
+  @override
+  String get competitionsOpen => 'مسابقات المسجد';
+
+  @override
+  String get competitionsOpenHint => 'شارك في المسابقات واطّلع على النتائج';
+
+  @override
+  String get competitionsNone => 'لا توجد مسابقات لهذا المسجد حاليًا.';
+
+  @override
+  String get competitionStatusScheduled => 'قادمة';
+
+  @override
+  String get competitionStatusOpen => 'مفتوحة الآن';
+
+  @override
+  String get competitionStatusClosed => 'انتهت';
+
+  @override
+  String get competitionStatusResults => 'النتائج منشورة';
+
+  @override
+  String competitionQuestions(int count) {
+    return '$count سؤال';
+  }
+
+  @override
+  String competitionAttempts(int used, int max) {
+    return 'المحاولات: $used من $max';
+  }
+
+  @override
+  String competitionStartsIn(String duration) {
+    return 'تبدأ بعد $duration';
+  }
+
+  @override
+  String competitionEndsIn(String duration) {
+    return 'تنتهي بعد $duration';
+  }
+
+  @override
+  String durationDays(int days, int hours) {
+    return '$days يوم و$hours ساعة';
+  }
+
+  @override
+  String durationHours(int hours, int minutes) {
+    return '$hours ساعة و$minutes دقيقة';
+  }
+
+  @override
+  String durationMinutes(int minutes, int seconds) {
+    return '$minutes دقيقة و$seconds ثانية';
+  }
+
+  @override
+  String get competitionStart => 'ابدأ المسابقة';
+
+  @override
+  String get competitionContinue => 'تابع محاولتك';
+
+  @override
+  String get competitionSignIn => 'سجّل الدخول للمشاركة';
+
+  @override
+  String get competitionNoAttemptsLeft => 'استخدمت جميع المحاولات المتاحة.';
+
+  @override
+  String get competitionClosedPending => 'انتهت المسابقة. ستُعلن النتائج بعد مراجعتها.';
+
+  @override
+  String get competitionSubmittedPending => 'سُلّمت إجاباتك. تظهر الدرجة والإجابات الصحيحة بعد نشر النتائج.';
+
+  @override
+  String get competitionRules => 'تُحسب الدرجة على الخادم. الترتيب حسب الدرجة الأعلى، وعند التساوي الأسبق في التسليم.';
+
+  @override
+  String get competitionMyResult => 'نتيجتك';
+
+  @override
+  String competitionRank(int rank) {
+    return 'ترتيبك: $rank';
+  }
+
+  @override
+  String competitionScore(String score, String max) {
+    return '$score من $max';
+  }
+
+  @override
+  String get competitionNoSubmission => 'لم تسلّم أي محاولة في هذه المسابقة.';
+
+  @override
+  String get competitionLeaderboard => 'لوحة الترتيب';
+
+  @override
+  String get competitionLeaderboardEmpty => 'لا توجد مشاركات مسلّمة.';
+
+  @override
+  String get competitionParticipant => 'مشارك';
+
+  @override
+  String get competitionReview => 'مراجعة الإجابات';
+
+  @override
+  String get competitionYourAnswer => 'إجابتك';
+
+  @override
+  String get competitionCorrectAnswer => 'الإجابة الصحيحة';
+
+  @override
+  String get competitionCorrect => 'صحيحة';
+
+  @override
+  String get competitionWrong => 'خاطئة';
+
+  @override
+  String attemptTitle(int number) {
+    return 'المحاولة $number';
+  }
+
+  @override
+  String attemptQuestion(int number) {
+    return 'السؤال $number';
+  }
+
+  @override
+  String attemptPoints(String points) {
+    return '$points درجة';
+  }
+
+  @override
+  String attemptTimeLeft(String duration) {
+    return 'الوقت المتبقي: $duration';
+  }
+
+  @override
+  String get attemptTimeUp => 'انتهى وقت المسابقة.';
+
+  @override
+  String get attemptSubmit => 'تسليم الإجابات';
+
+  @override
+  String get attemptSubmitConfirm => 'تسليم الإجابات نهائيًا؟ لا يمكن تعديلها بعد التسليم.';
+
+  @override
+  String attemptUnanswered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقي $count سؤالًا دون إجابة.',
+      few: 'بقيت $count أسئلة دون إجابة.',
+      two: 'بقي سؤالان دون إجابة.',
+      one: 'بقي سؤال واحد دون إجابة.',
+      zero: 'أجبت عن كل الأسئلة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attemptSaveFailed => 'تعذّر حفظ الإجابة. تحقق من الاتصال.';
+
+  @override
+  String get attemptSubmitted => 'تم تسليم إجاباتك.';
+
+  @override
+  String get attemptBack => 'العودة إلى المسابقة';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get errorCompetitionNotOpen => 'المسابقة غير مفتوحة الآن.';
+
+  @override
+  String get errorAttemptLimit => 'استخدمت جميع المحاولات المتاحة.';
+
+  @override
+  String get errorAttemptSubmitted => 'سُلّمت هذه المحاولة مسبقًا.';
+
+  @override
   String configMissing(String names) {
     return 'إعدادات التطبيق غير مكتملة: $names';
   }

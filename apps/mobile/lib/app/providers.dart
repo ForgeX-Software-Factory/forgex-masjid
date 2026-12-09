@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/auth_repository.dart';
 import '../core/network/dio_factory.dart';
+import '../features/competitions/data/competition_repository.dart';
 import '../features/mosques/data/mosque_repository.dart';
 import '../features/profile/data/profile_repository.dart';
 import '../features/ramadan/data/ramadan_repository.dart';
@@ -31,3 +32,7 @@ final mosqueRepositoryProvider = Provider<MosqueRepository>((ref) => HttpMosqueR
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) => HttpProfileRepository(ref.watch(dioProvider)));
 
 final ramadanRepositoryProvider = Provider<RamadanRepository>((ref) => HttpRamadanRepository(ref.watch(dioProvider)));
+
+final competitionRepositoryProvider = Provider<CompetitionRepository>(
+  (ref) => HttpCompetitionRepository(ref.watch(dioProvider)),
+);

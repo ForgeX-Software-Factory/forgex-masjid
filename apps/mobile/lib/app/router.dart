@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/competitions/presentation/attempt_screen.dart';
+import '../features/competitions/presentation/competition_screen.dart';
+import '../features/competitions/presentation/competitions_list_screen.dart';
 import '../features/follows/presentation/followed_mosques_screen.dart';
 import '../features/mosques/presentation/mosque_detail_screen.dart';
 import '../features/mosques/presentation/mosque_directory_screen.dart';
@@ -10,6 +13,11 @@ import '../features/ramadan/presentation/khatmah_screen.dart';
 import '../l10n/app_localizations.dart';
 
 final _slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
+final _uuidPattern = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+
+/// Ids from links must be UUIDs; anything else goes back to the directory.
+String? _requireUuid(GoRouterState state, String name) =>
+    _uuidPattern.hasMatch(state.pathParameters[name] ?? '') ? null : '/mosques';
 
 GoRouter buildRouter({String initialLocation = '/mosques'}) => GoRouter(
   initialLocation: initialLocation,
@@ -39,7 +47,21 @@ GoRouter buildRouter({String initialLocation = '/mosques'}) => GoRouter(
           path: 'khatmah',
           builder: (_, state) => KhatmahScreen(slug: state.pathParameters['slug']!),
         ),
+        GoRoute(
+          path: 'competitions',
+          builder: (_, state) => CompetitionsListScreen(slug: state.pathParameters['slug']!),
+        ),
       ],
+    ),
+    GoRoute(
+      path: '/competitions/:id',
+      redirect: (_, state) => _requireUuid(state, 'id'),
+      builder: (_, state) => CompetitionScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/attempts/:id',
+      redirect: (_, state) => _requireUuid(state, 'id'),
+      builder: (_, state) => AttemptScreen(attemptId: state.pathParameters['id']!),
     ),
     // Public share links (QR codes) use /m/{slug}.
     GoRoute(path: '/m/:slug', redirect: (_, state) => '/mosques/${state.pathParameters['slug']}'),
