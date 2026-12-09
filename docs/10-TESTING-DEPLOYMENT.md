@@ -64,7 +64,7 @@ Document names and purpose, never commit values:
 - Supabase project URL and public key for server verification/config where required
 - Supabase JWT/JWKS issuer/configuration
 - Supabase service role secret (server-only, only if a backend operation genuinely needs it)
-- FCM credentials
+- FCM credentials: `FCM_PROJECT_ID` and `FCM_CREDENTIALS_PATH` (path to a service-account JSON key mounted as a secret file)
 - CORS allowed origins
 - queue/cache settings
 

@@ -177,7 +177,10 @@ Validate selected option belongs to question in domain logic/DB-safe design.
 - `expires_at timestamptz NULL`
 - `created_by uuid FK`
 - timestamps
-Check expires_at is null or greater than publish_at.
+- `notify_followers boolean NOT NULL DEFAULT false`
+- `notification_dispatched_at timestamptz NULL` — set once when the follower campaign is claimed.
+
+Check expires_at is null or greater than publish_at. `scheduled` is accepted by the status check but never stored: it is derived from `publish_at` (ADR-012). `image_path` is reserved; uploads await a storage decision.
 
 ### device_tokens
 - `id uuid PK`
@@ -197,9 +200,11 @@ Check expires_at is null or greater than publish_at.
 - `provider_message_id text NULL`
 - `status varchar(20)` (`queued`,`sent`,`failed`)
 - `sent_at timestamptz NULL`
-- `failure_reason text NULL`
+- `failure_reason varchar(120) NULL` — short provider reason, never message content.
+- `attempts smallint NOT NULL DEFAULT 0`
+- `claimed_at timestamptz NULL` — worker claim; a claim older than 10 minutes may be retaken.
 - timestamps
-Unique suitable idempotency key, e.g. `(user_profile_id,campaign_key)`.
+Unique `(user_profile_id,campaign_key)` is the idempotency key; campaign keys look like `announcement:{id}`.
 
 ### audit_logs
 - `id uuid PK`

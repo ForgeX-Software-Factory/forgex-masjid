@@ -17,7 +17,8 @@ Format: JSON UTF-8. Dates/times ISO-8601. Paginated lists use `{data,meta,links}
 - `GET /mosques/{slug}` — public mosque profile.
 - `GET /mosques/{slug}/ramadan-seasons` — published and archived (historical) seasons; drafts are never listed.
 - `GET /mosques/{slug}/ramadan-seasons/{seasonId}/khatmah` — the season's single published plan and schedule, with `season.today` computed in the season timezone.
-- `GET /mosques/{slug}/announcements` — current published announcements.
+- `GET /mosques/{slug}/announcements` — published announcements inside their publication window, newest first.
+- `GET /announcements/{announcementId}` — one currently visible announcement with its mosque (`id`, `slug`, `name`); used by notification deep links. Anything else is 404.
 - `GET /mosques/{slug}/competitions` — scheduled, open, closed and results-published competitions; no questions or answers.
 - `GET /competitions/{competitionId}` — public definition with effective `status` and `server_time`; the answer review (`questions` with `correct_option_id` and `explanation`) only after reveal.
 - `GET /competitions/{competitionId}/leaderboard` — top 100 after reveal; display names only, never account ids. `RESULTS_NOT_PUBLISHED` before.
@@ -28,8 +29,8 @@ Format: JSON UTF-8. Dates/times ISO-8601. Paginated lists use `{data,meta,links}
 - `GET /me/mosques` — active mosques the caller follows.
 - `POST /mosques/{mosqueId}/follow`
 - `DELETE /mosques/{mosqueId}/follow`
-- `POST /device-tokens`
-- `DELETE /device-tokens/{id}`
+- `POST /device-tokens` — `{token, platform}` (`android`, `ios`, `web`). 201 when new, 200 when an existing registration was refreshed or moved to the caller. The token is never echoed back.
+- `DELETE /device-tokens/{id}` — revokes one of the caller's tokens (204); other users' tokens are 404.
 
 ## Mosque administration endpoints
 All require a valid Supabase JWT and mosque-scoped permission.
@@ -56,9 +57,9 @@ All require a valid Supabase JWT and mosque-scoped permission.
 - `PATCH|DELETE /admin/questions/{id}` — `options` replaces all options.
 - `POST /admin/competitions/{id}/publish`, `/unpublish`, `/close`, `/publish-results`, `/archive`
 - `GET /admin/competitions/{id}/results` — ranked results for staff at any time.
-- `POST /admin/announcements`
-- `PATCH /admin/announcements/{id}`
-- `POST /admin/announcements/{id}/publish`
+- `GET|POST /admin/mosques/{mosqueId}/announcements` — list and create (draft). Requires `announcement.publish`.
+- `GET|PATCH /admin/announcements/{id}` — includes `notifications` delivery counts (`queued`, `sent`, `failed`).
+- `POST /admin/announcements/{id}/publish`, `/unpublish`, `/archive`
 
 ## Competition participant endpoints
 All require a signed-in user and are rate-limited per user (`COMPETITION_RATE_LIMIT_PER_MINUTE`, default 60). Attempts of other users return 404.
@@ -87,8 +88,17 @@ Staff are assigned by user profile id (`GET /me` returns `id`). A profile exists
 - Leaderboard: each participant's best submitted attempt, ranked by score descending, then submission time ascending, then attempt id.
 - With shuffling enabled, the order is stable per attempt (derived from the attempt id) and correctness follows option ids.
 
+## Announcement and notification rules (Phase 5, ADR-012)
+- Stored statuses: `draft` → `published` → `archived`. A published announcement is `scheduled` while `publish_at` is in the future and `expired` once `expires_at` has passed; both are derived from server time and never stored. Publishing without `publish_at` sets it to now.
+- Public clients see only published announcements inside `[publish_at, expires_at)` of a publicly visible mosque.
+- Title, body and `expires_at` stay editable until archived. `publish_at` and `notify_followers` change only before the announcement is visible (`ANNOUNCEMENT_LOCKED`). A scheduled announcement can be unpublished back to draft; a visible one can only be archived (`ANNOUNCEMENT_ALREADY_VISIBLE`). Publishing after the expiry time returns `ANNOUNCEMENT_EXPIRED`.
+- With `notify_followers`, followers of the mosque with an active device are notified once, when the announcement becomes visible (immediately on publish, or by the scheduler at `publish_at`). The campaign is claimed atomically, and each person has at most one delivery per campaign (`announcement:{id}`), so retries never notify twice.
+- Delivery happens in queued jobs after the publication commits; a queue or provider failure never rolls back the publication. Invalid tokens are revoked; transient failures are retried up to 3 sends with backoff; the final status and a short reason are stored per delivery.
+- Push payloads carry the mosque name, title, a shortened body and routing data (`type`, `announcement_id`, `mosque_slug`) only.
+- A person keeps at most 10 active device tokens; registering more revokes the least recently seen.
+
 ## Error codes
-`UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION_ERROR` (422, `details` maps fields to messages), `TOO_MANY_REQUESTS` (429), `AUTH_PROVIDER_UNAVAILABLE` (503). Business-rule conflicts return 409 with a specific code: `MOSQUE_ARCHIVED`, `MOSQUE_NOT_EDITABLE`, `INVALID_STATUS_TRANSITION`, `MEMBERSHIP_EXISTS`, `CANNOT_MODIFY_OWN_MEMBERSHIP`, `SEASON_ARCHIVED`, `SEASON_DATES_LOCKED`, `SEASON_OVERLAP`, `SCHEDULE_OUTSIDE_SEASON`, `INVALID_SEASON_DATES`, `KHATMAH_PLAN_PUBLISHED`, `KHATMAH_PLAN_EMPTY`, `KHATMAH_PLAN_ALREADY_PUBLISHED`, `COMPETITION_LOCKED`, `COMPETITION_ARCHIVED`, `COMPETITION_NOT_READY`, `COMPETITION_STARTED`, `COMPETITION_NOT_CLOSED`, `COMPETITION_NOT_OPEN`, `QUESTION_ORDER_MISMATCH`, `TOO_MANY_QUESTIONS`, `ATTEMPT_LIMIT_REACHED`, `ATTEMPT_ALREADY_SUBMITTED`, `RESULTS_NOT_PUBLISHED`.
+`UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION_ERROR` (422, `details` maps fields to messages), `TOO_MANY_REQUESTS` (429), `AUTH_PROVIDER_UNAVAILABLE` (503). Business-rule conflicts return 409 with a specific code: `MOSQUE_ARCHIVED`, `MOSQUE_NOT_EDITABLE`, `INVALID_STATUS_TRANSITION`, `MEMBERSHIP_EXISTS`, `CANNOT_MODIFY_OWN_MEMBERSHIP`, `SEASON_ARCHIVED`, `SEASON_DATES_LOCKED`, `SEASON_OVERLAP`, `SCHEDULE_OUTSIDE_SEASON`, `INVALID_SEASON_DATES`, `KHATMAH_PLAN_PUBLISHED`, `KHATMAH_PLAN_EMPTY`, `KHATMAH_PLAN_ALREADY_PUBLISHED`, `COMPETITION_LOCKED`, `COMPETITION_ARCHIVED`, `COMPETITION_NOT_READY`, `COMPETITION_STARTED`, `COMPETITION_NOT_CLOSED`, `COMPETITION_NOT_OPEN`, `QUESTION_ORDER_MISMATCH`, `TOO_MANY_QUESTIONS`, `ATTEMPT_LIMIT_REACHED`, `ATTEMPT_ALREADY_SUBMITTED`, `RESULTS_NOT_PUBLISHED`, `ANNOUNCEMENT_ARCHIVED`, `ANNOUNCEMENT_LOCKED`, `ANNOUNCEMENT_ALREADY_VISIBLE`, `ANNOUNCEMENT_EXPIRED`.
 
 Callers with no active membership in a mosque that is not publicly visible (pending, suspended, archived) receive 404 rather than 403, so the mosque is not revealed.
 

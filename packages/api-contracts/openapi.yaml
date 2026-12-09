@@ -5,8 +5,8 @@ info:
   description: |
     REST API for the ForgeX Masjid platform. The base path is /api/v1.
     This document covers the identity, mosque (directory, follows,
-    administration and membership) and Ramadan khatmah endpoints implemented
-    so far. Keep it
+    administration and membership) and Ramadan khatmah, competition, announcement and
+    notification endpoints implemented so far. Keep it
     aligned with docs/06-API-CONTRACT.md.
 
     All errors use the shape described by the Error schema. Authorization
@@ -37,6 +37,12 @@ tags:
     description: Signed-in attempts, answers and results. Scored on the server.
   - name: Competition administration
     description: Competitions, questions, lifecycle and results (requires competition.manage).
+  - name: Announcements
+    description: Published announcements inside their publication window.
+  - name: Notifications
+    description: Push tokens of signed-in devices.
+  - name: Announcement administration
+    description: Announcements, scheduling and follower notifications (requires announcement.publish).
 security:
   - bearerAuth: []
 paths:
@@ -1404,6 +1410,260 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /mosques/{slug}/announcements:
+    get:
+      operationId: listPublicAnnouncements
+      summary: Current announcements of a mosque
+      description: Only published announcements inside their publication window, newest first.
+      tags:
+        - Announcements
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Visible announcements.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAnnouncementPage"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /announcements/{announcementId}:
+    get:
+      operationId: getPublicAnnouncement
+      summary: One currently visible announcement (notification deep links)
+      tags:
+        - Announcements
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/AnnouncementId"
+      responses:
+        "200":
+          description: The announcement with its mosque.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAnnouncementEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /device-tokens:
+    post:
+      operationId: registerDeviceToken
+      summary: Register or refresh a push token of the caller's device
+      description: A token already registered (to anyone) is moved to the caller and reactivated. At most 10 tokens stay active per person. The token value is never echoed back.
+      tags:
+        - Notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceTokenRequest"
+      responses:
+        "200":
+          description: An existing registration was refreshed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceTokenEnvelope"
+        "201":
+          description: The token was registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceTokenEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /device-tokens/{deviceTokenId}:
+    delete:
+      operationId: unregisterDeviceToken
+      summary: Revoke one of the caller's push tokens
+      tags:
+        - Notifications
+      parameters:
+        - $ref: "#/components/parameters/DeviceTokenId"
+      responses:
+        "204":
+          description: Revoked (also when it was already revoked).
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/mosques/{mosqueId}/announcements:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+    get:
+      operationId: listAdminAnnouncements
+      summary: Announcements of a mosque (requires announcement.publish)
+      tags:
+        - Announcement administration
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Drafts first, then by publish time, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementPage"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createAnnouncement
+      summary: Create a draft announcement
+      tags:
+        - Announcement administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementFields"
+      responses:
+        "201":
+          description: The draft announcement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/announcements/{announcementId}:
+    parameters:
+      - $ref: "#/components/parameters/AnnouncementId"
+    get:
+      operationId: getAdminAnnouncement
+      summary: Announcement with notification delivery counts
+      tags:
+        - Announcement administration
+      responses:
+        "200":
+          description: The announcement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateAnnouncement
+      summary: Update an announcement
+      description: Title, body and expires_at stay editable until archived; publish_at and notify_followers only before the announcement is visible (ANNOUNCEMENT_LOCKED).
+      tags:
+        - Announcement administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementFields"
+      responses:
+        "200":
+          description: The updated announcement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/announcements/{announcementId}/publish:
+    parameters:
+      - $ref: "#/components/parameters/AnnouncementId"
+    post:
+      operationId: publishAnnouncement
+      summary: Publish a draft
+      description: Sets publish_at to now when empty. Queues follower notifications once it is visible, after the publication commits. Idempotent.
+      tags:
+        - Announcement administration
+      responses:
+        "200":
+          description: The announcement after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/announcements/{announcementId}/unpublish:
+    parameters:
+      - $ref: "#/components/parameters/AnnouncementId"
+    post:
+      operationId: unpublishAnnouncement
+      summary: Return a scheduled announcement to draft
+      description: Only before publish_at (ANNOUNCEMENT_ALREADY_VISIBLE otherwise). Idempotent.
+      tags:
+        - Announcement administration
+      responses:
+        "200":
+          description: The announcement after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/announcements/{announcementId}/archive:
+    parameters:
+      - $ref: "#/components/parameters/AnnouncementId"
+    post:
+      operationId: archiveAnnouncement
+      summary: Archive an announcement
+      description: Archived announcements are hidden and read-only. Idempotent.
+      tags:
+        - Announcement administration
+      responses:
+        "200":
+          description: The announcement after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnnouncementEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   securitySchemes:
     bearerAuth:
@@ -1435,6 +1695,20 @@ components:
         format: uuid
     CompetitionId:
       name: competitionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AnnouncementId:
+      name: announcementId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DeviceTokenId:
+      name: deviceTokenId
       in: path
       required: true
       schema:
@@ -1514,8 +1788,9 @@ components:
         KHATMAH_PLAN_ALREADY_PUBLISHED, COMPETITION_LOCKED,
         COMPETITION_ARCHIVED, COMPETITION_NOT_READY, COMPETITION_STARTED,
         COMPETITION_NOT_CLOSED, COMPETITION_NOT_OPEN, QUESTION_ORDER_MISMATCH,
-        TOO_MANY_QUESTIONS, ATTEMPT_LIMIT_REACHED, ATTEMPT_ALREADY_SUBMITTED and
-        RESULTS_NOT_PUBLISHED.
+        TOO_MANY_QUESTIONS, ATTEMPT_LIMIT_REACHED, ATTEMPT_ALREADY_SUBMITTED,
+        RESULTS_NOT_PUBLISHED, ANNOUNCEMENT_ARCHIVED, ANNOUNCEMENT_LOCKED,
+        ANNOUNCEMENT_ALREADY_VISIBLE and ANNOUNCEMENT_EXPIRED.
       content:
         application/json:
           schema:
@@ -2543,3 +2818,181 @@ components:
             tie_break:
               type: string
               const: score_desc_then_submitted_at_asc
+    AnnouncementStatus:
+      type: string
+      description: Stored status. scheduled is never stored (see effective_status).
+      enum: [draft, published, archived]
+    AnnouncementEffectiveStatus:
+      type: string
+      description: Status at server time; scheduled before publish_at, expired after expires_at.
+      enum: [draft, scheduled, published, expired, archived]
+    AnnouncementFields:
+      type: object
+      description: All fields are required on create except publish_at, expires_at and notify_followers; on update every field is optional. Times may carry any offset and are stored in UTC.
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 5000
+        publish_at:
+          type: [string, "null"]
+          format: date-time
+          description: Empty means "when published".
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+          description: Must be in the future and after publish_at.
+        notify_followers:
+          type: boolean
+          default: false
+    AdminAnnouncement:
+      type: object
+      required: [id, mosque_id, title, body, status, effective_status, publish_at, expires_at, notify_followers, notification_dispatched_at, server_time]
+      properties:
+        id:
+          type: string
+          format: uuid
+        mosque_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          $ref: "#/components/schemas/AnnouncementStatus"
+        effective_status:
+          $ref: "#/components/schemas/AnnouncementEffectiveStatus"
+        publish_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        notify_followers:
+          type: boolean
+        notification_dispatched_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the follower campaign was started; null until then.
+        notifications:
+          type: object
+          description: Delivery counts (single-announcement endpoints only).
+          required: [queued, sent, failed]
+          properties:
+            queued:
+              type: integer
+            sent:
+              type: integer
+            failed:
+              type: integer
+        server_time:
+          type: string
+          format: date-time
+        created_at:
+          type: [string, "null"]
+          format: date-time
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+    AdminAnnouncementEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminAnnouncement"
+    AdminAnnouncementPage:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAnnouncement"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+    PublicAnnouncement:
+      type: object
+      required: [id, title, body, publish_at, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        mosque:
+          type: object
+          description: Included on the single-announcement endpoint.
+          required: [id, slug, name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            slug:
+              type: string
+            name:
+              type: string
+        title:
+          type: string
+        body:
+          type: string
+        publish_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+    PublicAnnouncementEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/PublicAnnouncement"
+    PublicAnnouncementPage:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicAnnouncement"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+    DeviceTokenRequest:
+      type: object
+      required: [token, platform]
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 4096
+          pattern: "^[A-Za-z0-9_:\\-\\.]+$"
+        platform:
+          type: string
+          enum: [android, ios, web]
+    DeviceToken:
+      type: object
+      required: [id, platform, last_seen_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          type: string
+          enum: [android, ios, web]
+        last_seen_at:
+          type: string
+          format: date-time
+        created_at:
+          type: [string, "null"]
+          format: date-time
+    DeviceTokenEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/DeviceToken"
