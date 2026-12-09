@@ -1,6 +1,10 @@
 <?php
 
 use App\Modules\AccessControl\Presentation\Http\Controllers\MosqueMemberController;
+use App\Modules\Competitions\Presentation\Http\Controllers\AdminCompetitionController;
+use App\Modules\Competitions\Presentation\Http\Controllers\AdminQuestionController;
+use App\Modules\Competitions\Presentation\Http\Controllers\ParticipationController;
+use App\Modules\Competitions\Presentation\Http\Controllers\PublicCompetitionController;
 use App\Modules\Follows\Presentation\Http\Controllers\MosqueFollowController;
 use App\Modules\Identity\Presentation\Http\Controllers\MeController;
 use App\Modules\Mosques\Presentation\Http\Controllers\AdminMosqueController;
@@ -22,7 +26,22 @@ Route::get('/mosques/{slug}/ramadan-seasons/{seasonId}/khatmah', [PublicRamadanC
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->whereUuid('seasonId');
 
+// Competitions: definitions without answers; answers and leaderboard only after reveal.
+Route::get('/mosques/{slug}/competitions', [PublicCompetitionController::class, 'index'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+Route::get('/competitions/{competition}', [PublicCompetitionController::class, 'show'])->whereUuid('competition');
+Route::get('/competitions/{competition}/leaderboard', [PublicCompetitionController::class, 'leaderboard'])
+    ->whereUuid('competition');
+
 Route::middleware('supabase.auth')->group(function (): void {
+    // Participation: server time, server-side scoring, per-user rate limit.
+    Route::post('/competitions/{competition}/attempts', [ParticipationController::class, 'start'])->whereUuid('competition');
+    Route::get('/competitions/{competition}/my-result', [ParticipationController::class, 'myResult'])
+        ->whereUuid('competition');
+    Route::get('/attempts/{attempt}', [ParticipationController::class, 'show'])->whereUuid('attempt');
+    Route::put('/attempts/{attempt}/answers', [ParticipationController::class, 'saveAnswers'])->whereUuid('attempt');
+    Route::post('/attempts/{attempt}/submit', [ParticipationController::class, 'submit'])->whereUuid('attempt');
+
     Route::get('/me', [MeController::class, 'show']);
     Route::get('/me/mosques', [MosqueFollowController::class, 'index']);
 
@@ -52,5 +71,19 @@ Route::middleware('supabase.auth')->group(function (): void {
         Route::put('/khatmah-plans/{plan}/schedule', [AdminKhatmahPlanController::class, 'replaceSchedule'])->whereUuid('plan');
         Route::post('/khatmah-plans/{plan}/publish', [AdminKhatmahPlanController::class, 'publish'])->whereUuid('plan');
         Route::post('/khatmah-plans/{plan}/unpublish', [AdminKhatmahPlanController::class, 'unpublish'])->whereUuid('plan');
+
+        Route::get('/mosques/{mosque}/competitions', [AdminCompetitionController::class, 'index'])->whereUuid('mosque');
+        Route::post('/mosques/{mosque}/competitions', [AdminCompetitionController::class, 'store'])->whereUuid('mosque');
+        Route::get('/competitions/{competition}', [AdminCompetitionController::class, 'show'])->whereUuid('competition');
+        Route::patch('/competitions/{competition}', [AdminCompetitionController::class, 'update'])->whereUuid('competition');
+        Route::get('/competitions/{competition}/results', [AdminCompetitionController::class, 'results'])->whereUuid('competition');
+        foreach (['publish' => 'publish', 'unpublish' => 'unpublish', 'close' => 'close', 'publish-results' => 'publishResults', 'archive' => 'archive'] as $action => $method) {
+            Route::post("/competitions/{competition}/{$action}", [AdminCompetitionController::class, $method])->whereUuid('competition');
+        }
+
+        Route::post('/competitions/{competition}/questions', [AdminQuestionController::class, 'store'])->whereUuid('competition');
+        Route::put('/competitions/{competition}/question-order', [AdminQuestionController::class, 'reorder'])->whereUuid('competition');
+        Route::patch('/questions/{question}', [AdminQuestionController::class, 'update'])->whereUuid('question');
+        Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy'])->whereUuid('question');
     });
 });
