@@ -21,4 +21,4 @@ ForgeX Masjid is an independent product repository. Keep product decisions, arch
 
 ## Current foundation
 
-The repository is at Phase 0. Application-specific formatting, analysis, test, and build commands will be documented when the respective applications are scaffolded. The current CI validates the OpenAPI scaffold and scans for secrets.
+The repository is at Phase 0. Application-specific formatting, analysis, test, and build commands will be documented when the respective applications are scaffolded. The current CI validates the OpenAPI scaffold. GitHub secret scanning and push protection are enabled for this public repository.

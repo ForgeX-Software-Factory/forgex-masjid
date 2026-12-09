@@ -48,6 +48,7 @@ The applications are not scaffolded yet. Their implementation is planned in phas
 - Supabase PostgreSQL is the application's primary database.
 - Client applications must not write business data directly to Supabase.
 - Secrets, service-role credentials, and production configuration must never be committed.
+- GitHub secret scanning and push protection are enabled for this public repository.
 - Qur'anic source text and font assets must pass the verification and licensing gate in document 09 before integration.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Never include secret values in issues, pull requests, logs, or test data.
