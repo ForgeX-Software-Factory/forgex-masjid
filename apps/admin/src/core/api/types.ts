@@ -83,3 +83,65 @@ export interface CreateMosqueInput extends MosqueProfileInput {
 export interface UpdateMosqueInput extends MosqueProfileInput {
   status?: MosqueStatus
 }
+
+export type SeasonStatus = 'draft' | 'published' | 'archived'
+
+export type PlanStatus = 'draft' | 'published' | 'archived'
+
+export type PrayerSlot = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha' | 'other'
+
+export interface Season {
+  id: string
+  label: string
+  hijri_year: number | null
+  start_date: string
+  end_date: string
+  timezone: string
+  status: SeasonStatus
+  day_count: number
+  today: { date: string; day_number: number | null }
+}
+
+export interface ScheduleItem {
+  id: string
+  day_number: number
+  schedule_date: string | null
+  prayer_slot: PrayerSlot | null
+  display_order: number
+  juz_start: number | null
+  juz_end: number | null
+  reading_reference: string | null
+  notes: string | null
+}
+
+export interface KhatmahPlan {
+  id: string
+  season_id: string
+  name: string
+  description: string | null
+  status: PlanStatus
+  published_at: string | null
+  created_at: string
+  updated_at: string
+  season?: Season
+  items?: ScheduleItem[]
+}
+
+export interface AdminSeason extends Season {
+  mosque_id: string
+  created_at: string
+  updated_at: string
+  plans?: KhatmahPlan[]
+}
+
+export interface SeasonInput {
+  label?: string
+  hijri_year?: number | null
+  start_date?: string
+  end_date?: string
+  timezone?: string
+  status?: SeasonStatus
+  allow_overlap?: boolean
+}
+
+export type ScheduleItemInput = Omit<ScheduleItem, 'id' | 'schedule_date'>
