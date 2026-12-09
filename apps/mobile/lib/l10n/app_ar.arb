@@ -171,5 +171,12 @@
   "configMissing": "إعدادات التطبيق غير مكتملة: {names}",
   "@configMissing": {
     "placeholders": { "names": { "type": "String" } }
-  }
+  },
+  "announcementsTitle": "الإعلانات",
+  "announcementsOpen": "إعلانات المسجد",
+  "announcementsOpenHint": "الدروس والمواعيد والأخبار",
+  "announcementsNone": "لا توجد إعلانات حالية لهذا المسجد.",
+  "announcementTitle": "إعلان",
+  "announcementUnavailable": "لم يعد هذا الإعلان متاحًا.",
+  "notificationView": "عرض"
 }

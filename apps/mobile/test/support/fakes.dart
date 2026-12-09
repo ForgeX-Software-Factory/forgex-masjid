@@ -5,10 +5,14 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:forgex_masjid/core/auth/auth_repository.dart';
 import 'package:forgex_masjid/core/network/api_exception.dart';
+import 'package:forgex_masjid/features/announcements/data/announcement_repository.dart';
+import 'package:forgex_masjid/features/announcements/domain/announcement.dart';
 import 'package:forgex_masjid/features/competitions/data/competition_repository.dart';
 import 'package:forgex_masjid/features/competitions/domain/competition.dart';
 import 'package:forgex_masjid/features/mosques/data/mosque_repository.dart';
 import 'package:forgex_masjid/features/mosques/domain/mosque.dart';
+import 'package:forgex_masjid/features/notifications/data/device_token_repository.dart';
+import 'package:forgex_masjid/features/notifications/domain/push_messaging.dart';
 import 'package:forgex_masjid/features/profile/data/profile_repository.dart';
 import 'package:forgex_masjid/features/ramadan/data/ramadan_repository.dart';
 import 'package:forgex_masjid/features/ramadan/domain/khatmah.dart';
@@ -310,5 +314,97 @@ class FakeCompetitionRepository implements CompetitionRepository {
   Future<MyResult> myResult(String competitionId) async {
     calls.add('myResult');
     return result;
+  }
+}
+
+const announcementId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+
+Announcement testAnnouncement({
+  String id = announcementId,
+  String title = 'درس بعد العشاء',
+  AnnouncementMosque? mosque,
+}) => Announcement(
+  id: id,
+  title: title,
+  body: 'يقام درس في التفسير بعد صلاة العشاء.',
+  publishAt: DateTime.utc(2027, 2, 10, 18),
+  mosque: mosque,
+);
+
+class FakeAnnouncementRepository implements AnnouncementRepository {
+  FakeAnnouncementRepository({List<Announcement>? announcements})
+    : announcements = announcements ?? [testAnnouncement()];
+
+  final List<Announcement> announcements;
+  Object? byIdError;
+
+  @override
+  Future<PageResult<Announcement>> forMosque(String mosqueSlug, {int page = 1}) async =>
+      PageResult(items: announcements, currentPage: 1, lastPage: 1);
+
+  @override
+  Future<Announcement> byId(String id) async {
+    if (byIdError != null) throw byIdError!;
+    return testAnnouncement(
+      id: id,
+      mosque: const AnnouncementMosque(id: 'm1', slug: 'mosque-1', name: 'مسجد 1'),
+    );
+  }
+}
+
+class FakePushMessaging implements PushMessaging {
+  FakePushMessaging({this.permission = true, this.token = 'device-token-1', this.launchData});
+
+  bool permission;
+  String? token;
+  Map<String, dynamic>? launchData;
+  int permissionRequests = 0;
+  final refreshes = StreamController<String>.broadcast();
+  final opened = StreamController<Map<String, dynamic>>.broadcast();
+  final foreground = StreamController<ForegroundPush>.broadcast();
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  String get platform => 'android';
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return permission;
+  }
+
+  @override
+  Future<String?> getToken() async => token;
+
+  @override
+  Stream<String> get onTokenRefresh => refreshes.stream;
+
+  @override
+  Stream<Map<String, dynamic>> get onOpened => opened.stream;
+
+  @override
+  Future<Map<String, dynamic>?> initialMessage() async => launchData;
+
+  @override
+  Stream<ForegroundPush> get onForeground => foreground.stream;
+}
+
+class FakeDeviceTokenRepository implements DeviceTokenRepository {
+  final List<String> calls = [];
+  bool fail = false;
+
+  @override
+  Future<String> register({required String token, required String platform}) async {
+    calls.add('register $token $platform');
+    if (fail) throw const ApiException(0, 'NETWORK_ERROR', 'offline');
+    return 'registration-${calls.length}';
+  }
+
+  @override
+  Future<void> unregister(String registrationId) async {
+    calls.add('unregister $registrationId');
+    if (fail) throw const ApiException(0, 'NETWORK_ERROR', 'offline');
   }
 }

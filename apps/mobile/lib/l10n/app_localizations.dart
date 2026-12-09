@@ -762,6 +762,48 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إعدادات التطبيق غير مكتملة: {names}'**
   String configMissing(String names);
+
+  /// No description provided for @announcementsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلانات'**
+  String get announcementsTitle;
+
+  /// No description provided for @announcementsOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلانات المسجد'**
+  String get announcementsOpen;
+
+  /// No description provided for @announcementsOpenHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدروس والمواعيد والأخبار'**
+  String get announcementsOpenHint;
+
+  /// No description provided for @announcementsNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد إعلانات حالية لهذا المسجد.'**
+  String get announcementsNone;
+
+  /// No description provided for @announcementTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلان'**
+  String get announcementTitle;
+
+  /// No description provided for @announcementUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يعد هذا الإعلان متاحًا.'**
+  String get announcementUnavailable;
+
+  /// No description provided for @notificationView.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض'**
+  String get notificationView;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

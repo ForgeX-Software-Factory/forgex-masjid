@@ -69,6 +69,15 @@ class _MosqueDetailBody extends StatelessWidget {
             onTap: () => context.push('/mosques/${mosque.slug}/competitions'),
           ),
         ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.campaign_outlined),
+            title: Text(l10n.announcementsOpen),
+            subtitle: Text(l10n.announcementsOpenHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/mosques/${mosque.slug}/announcements'),
+          ),
+        ),
         if (address.isNotEmpty)
           ListTile(leading: const Icon(Icons.place_outlined), title: Text(l10n.address), subtitle: Text(address)),
         if (mosque.publicPhone != null)

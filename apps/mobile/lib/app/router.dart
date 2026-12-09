@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/announcements/presentation/announcement_screen.dart';
+import '../features/announcements/presentation/announcements_list_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/competitions/presentation/attempt_screen.dart';
 import '../features/competitions/presentation/competition_screen.dart';
@@ -51,12 +53,22 @@ GoRouter buildRouter({String initialLocation = '/mosques'}) => GoRouter(
           path: 'competitions',
           builder: (_, state) => CompetitionsListScreen(slug: state.pathParameters['slug']!),
         ),
+        GoRoute(
+          path: 'announcements',
+          builder: (_, state) => AnnouncementsListScreen(slug: state.pathParameters['slug']!),
+        ),
       ],
     ),
     GoRoute(
       path: '/competitions/:id',
       redirect: (_, state) => _requireUuid(state, 'id'),
       builder: (_, state) => CompetitionScreen(id: state.pathParameters['id']!),
+    ),
+    // Also opened from notification taps.
+    GoRoute(
+      path: '/announcements/:id',
+      redirect: (_, state) => _requireUuid(state, 'id'),
+      builder: (_, state) => AnnouncementScreen(id: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/attempts/:id',
