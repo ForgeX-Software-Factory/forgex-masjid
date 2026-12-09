@@ -2,18 +2,18 @@
 
 ForgeX Masjid is a standalone, multi-mosque platform for Ramadan Qur'an recitation schedules, Islamic competitions, and mosque announcements. It is an independent product repository; it does not depend on other ForgeX projects.
 
-**Status:** Requirements and repository foundation (Phase 0)
+**Status:** Phase 1 backend foundation
 **Product version:** 0.0.1
 **Languages:** Arabic-first, with right-to-left support
 **Planned clients:** Flutter mobile app and React administration dashboard
-**Planned API:** Laravel modular monolith backed by Supabase Auth and PostgreSQL
+**API:** Laravel 13 modular monolith backed by Supabase Auth and PostgreSQL
 
 ## Project layout
 
 ```text
 apps/
   admin/                 # React + TypeScript administration app (planned)
-  api/                   # Laravel REST API (planned)
+  api/                   # Laravel REST API and Supabase identity/access foundation
   mobile/                # Flutter app (planned)
 packages/
   api-contracts/         # OpenAPI contract and generated client artifacts
@@ -25,7 +25,7 @@ scripts/
 .github/workflows/
 ```
 
-The applications are not scaffolded yet. Their implementation is planned in phases in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). The initial API contract scaffold is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
+The API identity and access-control foundation is implemented. The Flutter and React applications and remaining API features are planned in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
 
 ## Product documentation
 
@@ -46,6 +46,8 @@ The applications are not scaffolded yet. Their implementation is planned in phas
 - Laravel is the only business-logic API for both clients.
 - Supabase Auth provides identity; the API validates identity and owns authorization.
 - Supabase PostgreSQL is the application's primary database.
+- The API verifies asymmetric Supabase JWTs using the project's configured issuer, audience, JWKS endpoint, and allowed signing algorithms.
+- Laravel does not provide password authentication; Supabase Auth is the sole identity provider.
 - Client applications must not write business data directly to Supabase.
 - Secrets, service-role credentials, and production configuration must never be committed.
 - GitHub secret scanning and push protection are enabled for this public repository.

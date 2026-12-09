@@ -21,4 +21,4 @@ ForgeX Masjid is an independent product repository. Keep product decisions, arch
 
 ## Current foundation
 
-The repository is at Phase 0. Application-specific formatting, analysis, test, and build commands will be documented when the respective applications are scaffolded. The current CI validates the OpenAPI scaffold. GitHub secret scanning and push protection are enabled for this public repository.
+The API foundation uses PHP 8.3+, Laravel 13, and Composer. Run API tests with `composer test` and formatting checks with `vendor/bin/pint --test` from `apps/api`. The current CI validates OpenAPI and runs API tests. GitHub secret scanning and push protection are enabled for this public repository.

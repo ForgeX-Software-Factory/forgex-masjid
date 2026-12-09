@@ -85,6 +85,8 @@ paths:
                 additionalProperties: true
         "401":
           description: The identity token is missing or invalid.
+        "503":
+          description: Supabase authentication configuration or signing keys are unavailable.
 components:
   securitySchemes:
     bearerAuth:

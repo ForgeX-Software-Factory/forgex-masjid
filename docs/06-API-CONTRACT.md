@@ -66,5 +66,6 @@ All require a valid Supabase JWT and mosque-scoped permission.
 - Apply policies/use-case authorization on every admin operation.
 - Use transactions for attempt creation/submission and membership changes.
 - Return 401 for invalid identity; 403 for missing permission; 404 for unavailable/private resources where appropriate.
+- Return 503 when Supabase signing-key configuration or JWKS access is unavailable; never bypass token verification.
 - Do not reveal whether a private mosque/resource exists to unauthorized callers.
 - Add OpenAPI documentation and contract tests before declaring API complete.
