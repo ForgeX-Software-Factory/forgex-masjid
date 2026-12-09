@@ -95,6 +95,17 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | API Rate Limit
+    |--------------------------------------------------------------------------
+    |
+    | Maximum API requests per minute from a single client IP address.
+    |
+    */
+
+    'api_rate_limit_per_minute' => (int) env('API_RATE_LIMIT_PER_MINUTE', 120),
+
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),

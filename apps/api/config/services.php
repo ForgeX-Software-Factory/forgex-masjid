@@ -47,4 +47,9 @@ return [
         'jwks_cache_seconds' => (int) env('SUPABASE_JWKS_CACHE_SECONDS', 300),
     ],
 
+    'mosque_links' => [
+        // Public base URL for mosque deep links / QR codes, e.g. https://masjid.example/m
+        'base_url' => env('MOSQUE_PUBLIC_LINK_BASE_URL'),
+    ],
+
 ];

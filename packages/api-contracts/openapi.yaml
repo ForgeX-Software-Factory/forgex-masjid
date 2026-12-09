@@ -3,18 +3,29 @@ info:
   title: ForgeX Masjid API
   version: 0.0.1
   description: |
-    Initial contract scaffold for the ForgeX Masjid REST API.
-    The API base path is /api/v1. This document currently describes only
-    representative directory and identity endpoints; it is not yet a complete
-    implementation contract. Keep it aligned with docs/06-API-CONTRACT.md.
+    REST API for the ForgeX Masjid platform. The base path is /api/v1.
+    This document covers the identity and mosque (directory, follows,
+    administration and membership) endpoints implemented so far. Keep it
+    aligned with docs/06-API-CONTRACT.md.
+
+    All errors use the shape described by the Error schema. Authorization
+    failures return 403, except that callers with no active membership in a
+    mosque that is not publicly visible receive 404 so its existence is not
+    revealed. Business-rule conflicts return 409 with a specific error code.
 servers:
   - url: https://api.example.invalid/api/v1
     description: Placeholder; replace when a deployment environment is selected.
 tags:
   - name: Mosques
     description: Public mosque directory and discovery.
+  - name: Follows
+    description: Worshipper mosque subscriptions.
   - name: Identity
     description: Authenticated user profile operations.
+  - name: Mosque administration
+    description: Platform and mosque staff management of mosque profiles.
+  - name: Mosque members
+    description: Mosque-scoped staff role assignments.
 security:
   - bearerAuth: []
 paths:
@@ -26,25 +37,139 @@ paths:
         - Mosques
       security: []
       parameters:
-        - name: search
-          in: query
-          required: false
-          schema:
-            type: string
+        - $ref: "#/components/parameters/Search"
         - name: city
           in: query
           required: false
+          description: Case-insensitive exact city match.
           schema:
             type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
+            maxLength: 120
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
       responses:
         "200":
-          description: A paginated list of active public mosques.
+          description: A paginated list of active public mosques, ordered by name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMosquePage"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /mosques/{slug}:
+    get:
+      operationId: getMosqueBySlug
+      summary: Get an active mosque's public profile
+      tags:
+        - Mosques
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      responses:
+        "200":
+          description: The public mosque profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PublicMosque"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /mosques/{mosqueId}/follow:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+    post:
+      operationId: followMosque
+      summary: Follow an active mosque (idempotent)
+      tags:
+        - Follows
+      responses:
+        "200":
+          description: The caller follows the mosque.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - mosque_id
+                      - following
+                    properties:
+                      mosque_id:
+                        type: string
+                        format: uuid
+                      following:
+                        type: boolean
+                        const: true
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+    delete:
+      operationId: unfollowMosque
+      summary: Stop following a mosque (idempotent)
+      tags:
+        - Follows
+      responses:
+        "204":
+          description: The caller no longer follows the mosque.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the authenticated user's profile
+      tags:
+        - Identity
+      responses:
+        "200":
+          description: The current user's profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CurrentUser"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+  /me/mosques:
+    get:
+      operationId: listFollowedMosques
+      summary: List active mosques the caller follows
+      tags:
+        - Follows
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Followed active mosques, most recently followed first.
           content:
             application/json:
               schema:
@@ -57,39 +182,654 @@ paths:
                   data:
                     type: array
                     items:
-                      type: object
-                      additionalProperties: true
+                      $ref: "#/components/schemas/FollowedMosque"
                   meta:
-                    type: object
-                    additionalProperties: true
+                    $ref: "#/components/schemas/PaginationMeta"
                   links:
-                    type: object
-                    additionalProperties: true
-        "400":
-          description: The query parameters are invalid.
-  /me:
+                    $ref: "#/components/schemas/PaginationLinks"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+  /admin/mosques:
     get:
-      operationId: getCurrentUser
-      summary: Get the authenticated user's profile
+      operationId: listManagedMosques
+      summary: List mosques the caller can administer
+      description: |
+        Platform administrators see every mosque. Other users see mosques in
+        which they hold an active membership. Each item includes the caller's
+        permission codes for that mosque.
       tags:
-        - Identity
-      security:
-        - bearerAuth: []
+        - Mosque administration
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/MosqueStatus"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
       responses:
         "200":
-          description: The current user's profile.
+          description: A paginated list of manageable mosques.
           content:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                required:
+                  - data
+                  - meta
+                  - links
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminMosque"
+                  meta:
+                    $ref: "#/components/schemas/PaginationMeta"
+                  links:
+                    $ref: "#/components/schemas/PaginationLinks"
         "401":
-          description: The identity token is missing or invalid.
+          $ref: "#/components/responses/Unauthenticated"
+        "422":
+          $ref: "#/components/responses/ValidationError"
         "503":
-          description: Supabase authentication configuration or signing keys are unavailable.
+          $ref: "#/components/responses/AuthUnavailable"
+    post:
+      operationId: createMosque
+      summary: Create a mosque (platform administrators only)
+      tags:
+        - Mosque administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMosqueRequest"
+      responses:
+        "201":
+          description: The created mosque.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMosqueEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+  /admin/mosques/{mosqueId}:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+    get:
+      operationId: getManagedMosque
+      summary: Get a mosque the caller can administer
+      tags:
+        - Mosque administration
+      responses:
+        "200":
+          description: The mosque with the caller's permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMosqueEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+    patch:
+      operationId: updateMosque
+      summary: Update a mosque profile or status
+      description: |
+        Requires mosque.update. Changing status additionally requires the
+        platform administrator role. The slug is immutable. Staff cannot edit
+        suspended mosques, and archived mosques are read-only.
+      tags:
+        - Mosque administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMosqueRequest"
+      responses:
+        "200":
+          description: The updated mosque.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMosqueEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+  /admin/mosques/{mosqueId}/members:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+    get:
+      operationId: listMosqueMembers
+      summary: List a mosque's staff memberships (requires members.manage)
+      tags:
+        - Mosque members
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Memberships, 50 per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                  - links
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MosqueMember"
+                  meta:
+                    $ref: "#/components/schemas/PaginationMeta"
+                  links:
+                    $ref: "#/components/schemas/PaginationLinks"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+    post:
+      operationId: assignMosqueMember
+      summary: Assign a mosque role to an existing user profile (requires members.manage)
+      description: |
+        The user must already have signed in (so a profile exists). Access is
+        never granted from a typed email address. The membership is active
+        immediately.
+      tags:
+        - Mosque members
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - user_profile_id
+                - role_code
+              properties:
+                user_profile_id:
+                  type: string
+                  format: uuid
+                role_code:
+                  $ref: "#/components/schemas/MosqueRoleCode"
+      responses:
+        "201":
+          description: The created membership.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MosqueMemberEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+  /admin/mosques/{mosqueId}/members/{membershipId}:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+      - name: membershipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: updateMosqueMember
+      summary: Change a membership's role or status (requires members.manage)
+      description: Callers cannot change their own membership.
+      tags:
+        - Mosque members
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - active
+                    - revoked
+                role_code:
+                  $ref: "#/components/schemas/MosqueRoleCode"
+      responses:
+        "200":
+          description: The updated membership.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MosqueMemberEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: Supabase Auth access token.
+  parameters:
+    MosqueId:
+      name: mosqueId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Search:
+      name: search
+      in: query
+      required: false
+      description: Case-insensitive substring match on the mosque name.
+      schema:
+        type: string
+        maxLength: 100
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+  responses:
+    Unauthenticated:
+      description: The identity token is missing, invalid or expired.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The caller lacks the required permission.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The resource does not exist or is not visible to the caller.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: |
+        The request conflicts with a business rule. Codes include
+        MOSQUE_ARCHIVED, MOSQUE_NOT_EDITABLE, INVALID_STATUS_TRANSITION,
+        MEMBERSHIP_EXISTS and CANNOT_MODIFY_OWN_MEMBERSHIP.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: The request is invalid; details maps field names to messages.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: The client exceeded the rate limit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    AuthUnavailable:
+      description: Supabase authentication configuration or signing keys are unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+            - details
+          properties:
+            code:
+              type: string
+              examples:
+                - VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    MosqueStatus:
+      type: string
+      enum:
+        - pending
+        - active
+        - suspended
+        - archived
+    MosqueRoleCode:
+      type: string
+      enum:
+        - mosque_admin
+        - content_manager
+    PermissionCode:
+      type: string
+      enum:
+        - announcement.publish
+        - competition.manage
+        - khatmah.manage
+        - members.manage
+        - mosque.update
+    CurrentUser:
+      type: object
+      required:
+        - id
+        - display_name
+        - preferred_locale
+        - is_platform_admin
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: User profile id; shared with a mosque administrator to be assigned a role.
+        display_name:
+          type: string
+        preferred_locale:
+          type: string
+        is_platform_admin:
+          type: boolean
+    PublicMosque:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - country_code
+        - timezone
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, "null"]
+        address_text:
+          type: [string, "null"]
+        city:
+          type: [string, "null"]
+        country_code:
+          type: string
+          pattern: "^[A-Z]{2}$"
+        latitude:
+          type: [number, "null"]
+        longitude:
+          type: [number, "null"]
+        timezone:
+          type: string
+          description: IANA timezone used for schedule display.
+        public_phone:
+          type: [string, "null"]
+        share_url:
+          type: [string, "null"]
+          format: uri
+          description: Public deep link for QR codes; contains only the slug.
+    FollowedMosque:
+      allOf:
+        - $ref: "#/components/schemas/PublicMosque"
+        - type: object
+          required:
+            - followed_at
+          properties:
+            followed_at:
+              type: [string, "null"]
+              format: date-time
+    AdminMosque:
+      allOf:
+        - $ref: "#/components/schemas/PublicMosque"
+        - type: object
+          required:
+            - status
+            - my_permissions
+          properties:
+            status:
+              $ref: "#/components/schemas/MosqueStatus"
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            my_permissions:
+              type: array
+              items:
+                $ref: "#/components/schemas/PermissionCode"
+    AdminMosqueEnvelope:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminMosque"
+    MosqueProfileFields:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: [string, "null"]
+          maxLength: 5000
+        address_text:
+          type: [string, "null"]
+          maxLength: 500
+        city:
+          type: [string, "null"]
+          maxLength: 120
+        country_code:
+          type: string
+          pattern: "^[A-Z]{2}$"
+          default: SA
+        latitude:
+          type: [number, "null"]
+          minimum: -90
+          maximum: 90
+          description: Required together with longitude.
+        longitude:
+          type: [number, "null"]
+          minimum: -180
+          maximum: 180
+          description: Required together with latitude.
+        timezone:
+          type: string
+          default: Asia/Riyadh
+        public_phone:
+          type: [string, "null"]
+          maxLength: 20
+    CreateMosqueRequest:
+      allOf:
+        - $ref: "#/components/schemas/MosqueProfileFields"
+        - type: object
+          required:
+            - name
+          properties:
+            slug:
+              type: string
+              maxLength: 180
+              pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              description: Optional; generated from the name when omitted. Immutable afterwards.
+            status:
+              type: string
+              enum:
+                - pending
+                - active
+              default: pending
+    UpdateMosqueRequest:
+      allOf:
+        - $ref: "#/components/schemas/MosqueProfileFields"
+        - type: object
+          properties:
+            status:
+              $ref: "#/components/schemas/MosqueStatus"
+    MosqueMember:
+      type: object
+      required:
+        - id
+        - status
+        - role
+        - user
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - invited
+            - active
+            - revoked
+        role:
+          type: object
+          required:
+            - code
+            - name
+          properties:
+            code:
+              $ref: "#/components/schemas/MosqueRoleCode"
+            name:
+              type: string
+        user:
+          type: object
+          required:
+            - id
+            - display_name
+          properties:
+            id:
+              type: string
+              format: uuid
+            display_name:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MosqueMemberEnvelope:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/MosqueMember"
+    PublicMosquePage:
+      type: object
+      required:
+        - data
+        - meta
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMosque"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+    PaginationMeta:
+      type: object
+      required:
+        - current_page
+        - last_page
+        - per_page
+        - total
+      properties:
+        current_page:
+          type: integer
+        from:
+          type: [integer, "null"]
+        last_page:
+          type: integer
+        per_page:
+          type: integer
+        to:
+          type: [integer, "null"]
+        total:
+          type: integer
+        path:
+          type: string
+        links:
+          type: array
+          items:
+            type: object
+    PaginationLinks:
+      type: object
+      properties:
+        first:
+          type: [string, "null"]
+        last:
+          type: [string, "null"]
+        prev:
+          type: [string, "null"]
+        next:
+          type: [string, "null"]

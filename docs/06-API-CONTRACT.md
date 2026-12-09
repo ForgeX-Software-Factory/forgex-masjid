@@ -24,7 +24,7 @@ Format: JSON UTF-8. Dates/times ISO-8601. Paginated lists use `{data,meta,links}
 ## Authenticated user endpoints
 - `GET /me`
 - `PATCH /me`
-- `GET /me/mosques`
+- `GET /me/mosques` — active mosques the caller follows.
 - `POST /mosques/{mosqueId}/follow`
 - `DELETE /mosques/{mosqueId}/follow`
 - `POST /device-tokens`
@@ -32,10 +32,12 @@ Format: JSON UTF-8. Dates/times ISO-8601. Paginated lists use `{data,meta,links}
 
 ## Mosque administration endpoints
 All require a valid Supabase JWT and mosque-scoped permission.
-- `POST /admin/mosques`
-- `PATCH /admin/mosques/{mosqueId}`
+- `GET /admin/mosques` — mosques the caller can administer (all for platform admins), each with the caller's `my_permissions`.
+- `POST /admin/mosques` — platform administrators only.
+- `GET /admin/mosques/{mosqueId}`
+- `PATCH /admin/mosques/{mosqueId}` — `status` changes require the platform administrator role; `slug` is immutable.
 - `GET /admin/mosques/{mosqueId}/members`
-- `POST /admin/mosques/{mosqueId}/members`
+- `POST /admin/mosques/{mosqueId}/members` — assigns a role to an existing user profile id (see Membership assignment).
 - `PATCH /admin/mosques/{mosqueId}/members/{membershipId}`
 - `POST /admin/mosques/{mosqueId}/seasons`
 - `PATCH /admin/seasons/{seasonId}`
@@ -59,6 +61,14 @@ All require a valid Supabase JWT and mosque-scoped permission.
 - `POST /attempts/{attemptId}/submit` — final submit; score calculated server-side.
 - `GET /competitions/{id}/my-result` — own result when permitted.
 - `GET /competitions/{id}/leaderboard` — only after publication or when configured public.
+
+## Membership assignment (Phase 2 interim decision)
+Staff are assigned by user profile id (`GET /me` returns `id`). A profile exists only after the person has signed in with Supabase Auth, so access is never granted from a typed email address. The membership becomes active immediately. An email invitation flow can replace this later; it requires a product decision and server-side Supabase lookup.
+
+## Error codes
+`UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION_ERROR` (422, `details` maps fields to messages), `TOO_MANY_REQUESTS` (429), `AUTH_PROVIDER_UNAVAILABLE` (503). Business-rule conflicts return 409 with a specific code: `MOSQUE_ARCHIVED`, `MOSQUE_NOT_EDITABLE`, `INVALID_STATUS_TRANSITION`, `MEMBERSHIP_EXISTS`, `CANNOT_MODIFY_OWN_MEMBERSHIP`.
+
+Callers with no active membership in a mosque that is not publicly visible (pending, suspended, archived) receive 404 rather than 403, so the mosque is not revealed.
 
 ## API rules
 - Use Form Requests or equivalent request validation.

@@ -18,6 +18,7 @@ class MeController
                 'id' => $profile->id,
                 'display_name' => $profile->display_name,
                 'preferred_locale' => $profile->preferred_locale,
+                'is_platform_admin' => $profile->isPlatformAdmin(),
             ],
         ]);
     }
