@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Noto Kufi Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --color-brand-50: #ecfdf5;
+  --color-brand-600: #047857;
+  --color-brand-700: #065f46;
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-brand-600;
+}
