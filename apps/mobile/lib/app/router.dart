@@ -6,6 +6,7 @@ import '../features/follows/presentation/followed_mosques_screen.dart';
 import '../features/mosques/presentation/mosque_detail_screen.dart';
 import '../features/mosques/presentation/mosque_directory_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/ramadan/presentation/khatmah_screen.dart';
 import '../l10n/app_localizations.dart';
 
 final _slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
@@ -33,6 +34,12 @@ GoRouter buildRouter({String initialLocation = '/mosques'}) => GoRouter(
       // Only well-formed slugs are accepted from links or QR codes.
       redirect: (_, state) => _slugPattern.hasMatch(state.pathParameters['slug'] ?? '') ? null : '/mosques',
       builder: (_, state) => MosqueDetailScreen(slug: state.pathParameters['slug']!),
+      routes: [
+        GoRoute(
+          path: 'khatmah',
+          builder: (_, state) => KhatmahScreen(slug: state.pathParameters['slug']!),
+        ),
+      ],
     ),
     // Public share links (QR codes) use /m/{slug}.
     GoRoute(path: '/m/:slug', redirect: (_, state) => '/mosques/${state.pathParameters['slug']}'),

@@ -133,6 +133,79 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorGeneric => 'حدث خطأ غير متوقع.';
 
   @override
+  String get khatmahTitle => 'ختمة رمضان';
+
+  @override
+  String get khatmahOpen => 'جدول ختمة رمضان';
+
+  @override
+  String get khatmahOpenHint => 'أجزاء القراءة اليومية في المسجد';
+
+  @override
+  String get khatmahNoSeasons => 'لا يوجد جدول ختمة منشور لهذا المسجد بعد.';
+
+  @override
+  String get khatmahNoPlan => 'لم تُنشر خطة الختمة لهذا الموسم بعد.';
+
+  @override
+  String get khatmahSeason => 'الموسم';
+
+  @override
+  String get khatmahArchived => 'موسم سابق محفوظ للاطلاع فقط.';
+
+  @override
+  String get khatmahToday => 'قراءة اليوم';
+
+  @override
+  String get khatmahTodayBadge => 'اليوم';
+
+  @override
+  String get khatmahNothingToday => 'لا توجد قراءة مجدولة لهذا اليوم.';
+
+  @override
+  String khatmahOutsideSeason(String date) {
+    return 'اليوم ($date) خارج أيام هذا الموسم.';
+  }
+
+  @override
+  String khatmahDay(int day) {
+    return 'اليوم $day';
+  }
+
+  @override
+  String khatmahDays(int count) {
+    return '$count يومًا';
+  }
+
+  @override
+  String khatmahJuz(int juz) {
+    return 'الجزء $juz';
+  }
+
+  @override
+  String khatmahJuzRange(int start, int end) {
+    return 'الأجزاء $start–$end';
+  }
+
+  @override
+  String get prayerFajr => 'الفجر';
+
+  @override
+  String get prayerDhuhr => 'الظهر';
+
+  @override
+  String get prayerAsr => 'العصر';
+
+  @override
+  String get prayerMaghrib => 'المغرب';
+
+  @override
+  String get prayerIsha => 'العشاء';
+
+  @override
+  String get prayerOther => 'أخرى';
+
+  @override
   String configMissing(String names) {
     return 'إعدادات التطبيق غير مكتملة: $names';
   }

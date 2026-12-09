@@ -1,0 +1,151 @@
+/// Public Ramadan season. "Today" is computed by the server in the season's
+/// timezone, so the app never derives it from the device clock.
+class RamadanSeason {
+  const RamadanSeason({
+    required this.id,
+    required this.label,
+    required this.startDate,
+    required this.endDate,
+    required this.timezone,
+    required this.status,
+    required this.dayCount,
+    required this.todayDate,
+    this.hijriYear,
+    this.todayDayNumber,
+  });
+
+  factory RamadanSeason.fromJson(Map<String, dynamic> json) {
+    final today = json['today'] as Map<String, dynamic>;
+    return RamadanSeason(
+      id: json['id'] as String,
+      label: json['label'] as String,
+      hijriYear: json['hijri_year'] as int?,
+      startDate: json['start_date'] as String,
+      endDate: json['end_date'] as String,
+      timezone: json['timezone'] as String,
+      status: json['status'] as String,
+      dayCount: json['day_count'] as int,
+      todayDate: today['date'] as String,
+      todayDayNumber: today['day_number'] as int?,
+    );
+  }
+
+  final String id;
+  final String label;
+  final int? hijriYear;
+  final String startDate;
+  final String endDate;
+  final String timezone;
+  final String status;
+  final int dayCount;
+
+  /// The current date in the season's timezone (YYYY-MM-DD).
+  final String todayDate;
+
+  /// The current season day, or null when today is outside the season.
+  final int? todayDayNumber;
+
+  bool get isArchived => status == 'archived';
+  bool get isOngoing => !isArchived && todayDayNumber != null;
+}
+
+/// One reading assignment. Holds juz numbers and a short reference only,
+/// never Qur'anic text.
+class KhatmahItem {
+  const KhatmahItem({
+    required this.dayNumber,
+    required this.displayOrder,
+    this.scheduleDate,
+    this.prayerSlot,
+    this.juzStart,
+    this.juzEnd,
+    this.readingReference,
+    this.notes,
+  });
+
+  factory KhatmahItem.fromJson(Map<String, dynamic> json) => KhatmahItem(
+    dayNumber: json['day_number'] as int,
+    scheduleDate: json['schedule_date'] as String?,
+    prayerSlot: json['prayer_slot'] as String?,
+    displayOrder: json['display_order'] as int? ?? 0,
+    juzStart: json['juz_start'] as int?,
+    juzEnd: json['juz_end'] as int?,
+    readingReference: json['reading_reference'] as String?,
+    notes: json['notes'] as String?,
+  );
+
+  final int dayNumber;
+  final String? scheduleDate;
+  final String? prayerSlot;
+  final int displayOrder;
+  final int? juzStart;
+  final int? juzEnd;
+  final String? readingReference;
+  final String? notes;
+}
+
+class KhatmahDay {
+  const KhatmahDay({required this.dayNumber, required this.items, this.date});
+
+  final int dayNumber;
+  final String? date;
+  final List<KhatmahItem> items;
+}
+
+/// The published khatmah plan of a season with its schedule.
+class Khatmah {
+  const Khatmah({required this.season, required this.planName, required this.items, this.planDescription});
+
+  factory Khatmah.fromJson(Map<String, dynamic> json) {
+    final plan = json['plan'] as Map<String, dynamic>;
+    return Khatmah(
+      season: RamadanSeason.fromJson(json['season'] as Map<String, dynamic>),
+      planName: plan['name'] as String,
+      planDescription: plan['description'] as String?,
+      items: (json['items'] as List).cast<Map<String, dynamic>>().map(KhatmahItem.fromJson).toList(),
+    );
+  }
+
+  final RamadanSeason season;
+  final String planName;
+  final String? planDescription;
+  final List<KhatmahItem> items;
+
+  /// Items grouped by day, in day then display order. Days without items are omitted.
+  List<KhatmahDay> get days {
+    final sorted = [...items]
+      ..sort((a, b) {
+        final byDay = a.dayNumber.compareTo(b.dayNumber);
+        return byDay != 0 ? byDay : a.displayOrder.compareTo(b.displayOrder);
+      });
+    final days = <KhatmahDay>[];
+    for (final item in sorted) {
+      if (days.isEmpty || days.last.dayNumber != item.dayNumber) {
+        days.add(KhatmahDay(dayNumber: item.dayNumber, date: item.scheduleDate, items: []));
+      }
+      days.last.items.add(item);
+    }
+    return days;
+  }
+
+  /// The schedule for today in the mosque's timezone, as reported by the server.
+  KhatmahDay? get today {
+    final day = season.todayDayNumber;
+    if (day == null || season.isArchived) return null;
+    for (final entry in days) {
+      if (entry.dayNumber == day) return entry;
+    }
+    return null;
+  }
+}
+
+/// Picks the season to show first: one in progress, else the newest
+/// published one, else the most recent archived one. [seasons] are newest first.
+RamadanSeason? defaultSeason(List<RamadanSeason> seasons) {
+  for (final season in seasons) {
+    if (season.isOngoing) return season;
+  }
+  final published = seasons.where((season) => !season.isArchived).toList();
+  if (published.isNotEmpty) return published.first;
+  return seasons.isEmpty ? null : seasons.first;
+}

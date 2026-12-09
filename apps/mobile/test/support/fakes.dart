@@ -8,6 +8,8 @@ import 'package:forgex_masjid/core/network/api_exception.dart';
 import 'package:forgex_masjid/features/mosques/data/mosque_repository.dart';
 import 'package:forgex_masjid/features/mosques/domain/mosque.dart';
 import 'package:forgex_masjid/features/profile/data/profile_repository.dart';
+import 'package:forgex_masjid/features/ramadan/data/ramadan_repository.dart';
+import 'package:forgex_masjid/features/ramadan/domain/khatmah.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({String? userId, this.token = 'token-1', this.refreshedToken = 'token-2'})
@@ -146,4 +148,44 @@ class QueueAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+RamadanSeason testSeason(
+  String id, {
+  String status = 'published',
+  int? todayDay,
+  String todayDate = '2027-02-09',
+  String? label,
+}) => RamadanSeason(
+  id: id,
+  label: label ?? 'رمضان $id',
+  startDate: '2027-02-08',
+  endDate: '2027-03-09',
+  timezone: 'Asia/Riyadh',
+  status: status,
+  dayCount: 30,
+  todayDate: todayDate,
+  todayDayNumber: todayDay,
+);
+
+class FakeRamadanRepository implements RamadanRepository {
+  FakeRamadanRepository({List<RamadanSeason>? seasons, Map<String, Khatmah>? plans})
+    : seasonList = seasons ?? [],
+      plans = plans ?? {};
+
+  final List<RamadanSeason> seasonList;
+  final Map<String, Khatmah> plans;
+  final List<String> calls = [];
+
+  @override
+  Future<List<RamadanSeason>> seasons(String mosqueSlug) async {
+    calls.add('seasons:$mosqueSlug');
+    return seasonList;
+  }
+
+  @override
+  Future<Khatmah> khatmah(String mosqueSlug, String seasonId) async {
+    calls.add('khatmah:$mosqueSlug:$seasonId');
+    return plans[seasonId] ?? (throw const ApiException(404, 'NOT_FOUND', 'not found'));
+  }
 }

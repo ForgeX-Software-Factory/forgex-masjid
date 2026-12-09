@@ -15,7 +15,7 @@ class MosqueTile extends StatelessWidget {
       leading: const CircleAvatar(child: Icon(Icons.mosque)),
       title: Text(mosque.name),
       subtitle: subtitle.isEmpty ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: const Icon(Icons.chevron_left),
+      trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push('/mosques/${mosque.slug}'),
     );
   }
