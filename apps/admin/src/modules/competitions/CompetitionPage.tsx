@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
@@ -46,6 +46,21 @@ function CompetitionView({ competition }: { competition: Competition }) {
   const [confirming, setConfirming] = useState<CompetitionTransition | null>(null)
   const [tab, setTab] = useState<Tab>('questions')
   const archived = competition.status === 'archived'
+  const tabsId = useId()
+  const tabs = ['questions', 'preview', 'results'] as const
+  // Arrow keys move between tabs; in right-to-left layouts ArrowLeft is "next".
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    const step = { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1 }[event.key as 'ArrowLeft' | 'ArrowRight']
+    let next: number | undefined
+    if (step !== undefined) next = (tabs.indexOf(tab) + step + tabs.length) % tabs.length
+    if (event.key === 'Home') next = 0
+    if (event.key === 'End') next = tabs.length - 1
+    if (next === undefined) return
+    event.preventDefault()
+    setTab(tabs[next])
+    document.getElementById(`${tabsId}-tab-${tabs[next]}`)?.focus()
+  }
 
   return (
     <section className="flex flex-col gap-6">
@@ -108,12 +123,16 @@ function CompetitionView({ competition }: { competition: Competition }) {
       )}
 
       <div role="tablist" aria-label={competition.title} className="flex gap-2 border-b border-slate-200">
-        {(['questions', 'preview', 'results'] as const).map((value) => (
+        {tabs.map((value) => (
           <button
             key={value}
+            id={`${tabsId}-tab-${value}`}
             role="tab"
             type="button"
             aria-selected={tab === value}
+            aria-controls={`${tabsId}-panel`}
+            tabIndex={tab === value ? 0 : -1}
+            onKeyDown={onTabKey}
             onClick={() => setTab(value)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === value ? 'border-brand-600 font-semibold text-brand-700' : 'border-transparent text-slate-600'}`}
           >
@@ -122,7 +141,13 @@ function CompetitionView({ competition }: { competition: Competition }) {
         ))}
       </div>
 
-      <div role="tabpanel" className="rounded-lg border border-slate-200 bg-white p-6">
+      <div
+        role="tabpanel"
+        id={`${tabsId}-panel`}
+        aria-labelledby={`${tabsId}-tab-${tab}`}
+        tabIndex={0}
+        className="rounded-lg border border-slate-200 bg-white p-6"
+      >
         {tab === 'questions' && <QuestionsSection competition={competition} />}
         {tab === 'preview' && <ParticipantPreview competition={competition} />}
         {tab === 'results' && <ResultsSection competition={competition} timezone={timezone} />}

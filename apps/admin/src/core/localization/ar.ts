@@ -13,6 +13,7 @@ import type {
 export const ar = {
   appName: 'ForgeX Masjid',
   dashboard: 'لوحة الإدارة',
+  skipToContent: 'تخطَّ إلى المحتوى',
   loading: 'جارٍ التحميل…',
   retry: 'إعادة المحاولة',
   save: 'حفظ',
