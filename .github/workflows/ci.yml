@@ -9,6 +9,31 @@ permissions:
   contents: read
 
 jobs:
+  api:
+    name: Test Laravel API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, sqlite3, pdo_sqlite, pdo_pgsql, sodium
+          coverage: none
+      - name: Install Composer dependencies
+        working-directory: apps/api
+        run: composer install --no-interaction --prefer-dist
+      - name: Audit dependencies
+        working-directory: apps/api
+        run: composer audit --no-interaction
+      - name: Run tests
+        working-directory: apps/api
+        run: php artisan test
+      - name: Check formatting
+        working-directory: apps/api
+        run: vendor/bin/pint --test
+
   openapi:
     name: Validate OpenAPI contract
     runs-on: ubuntu-latest

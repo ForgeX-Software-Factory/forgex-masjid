@@ -1,0 +1,59 @@
+# ForgeX Masjid API
+
+Laravel 13 API foundation for Supabase identity, user-profile provisioning, and mosque-scoped access control.
+
+## Requirements
+
+- PHP 8.3 or newer with OpenSSL, PDO PostgreSQL, and the Laravel-required extensions. Sodium is required when using EdDSA signing keys.
+- Composer 2.
+- A dedicated development Supabase project for PostgreSQL and Auth.
+
+## Local configuration
+
+From `apps/api`:
+
+```powershell
+Copy-Item .env.example .env
+composer install
+php artisan key:generate
+```
+
+Set the development database connection in `.env` using the Supabase PostgreSQL connection details. TLS is required by default with `DB_SSLMODE=require`. Use a least-privilege database credential and do not commit `.env`.
+
+Configure these values from the actual Supabase project's Auth/JWT settings:
+
+- `SUPABASE_URL`
+- `SUPABASE_AUTH_ISSUER` (defaults to `<SUPABASE_URL>/auth/v1`)
+- `SUPABASE_JWKS_URL` (defaults to `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`)
+- `SUPABASE_JWT_AUDIENCE` (normally `authenticated`)
+- `SUPABASE_JWT_ALLOWED_ALGORITHMS` (comma-separated, exact asymmetric signing algorithm(s) for the project's active keys)
+
+The verifier supports `ES256`, `ES384`, `EdDSA`, `RS256`, `RS384`, and `RS512`, checks the selected key's type and `kid`, validates signature, expiry, issuer, audience, subject, and authenticated role, and refreshes the cached JWKS once when a token refers to an unknown key. Missing or unsupported signing configuration fails closed. Legacy symmetric signing keys are not supported.
+
+## Database
+
+After configuring a development Supabase database:
+
+```powershell
+php artisan migrate --seed
+```
+
+Laravel migrations own the application tables. The `user_profiles.auth_user_id` foreign key references the managed `auth.users(id)` table on PostgreSQL; no migration modifies Supabase's `auth` schema.
+
+The first valid authenticated API request provisions a profile from the verified `sub`. A display name is copied from Supabase `user_metadata.full_name` or `user_metadata.name` only once; metadata and JWT role claims never grant application permissions. New profiles default to Arabic. Profile changes are not overwritten on later token requests.
+
+No platform administrator is seeded automatically. After the designated operator has authenticated once and a profile exists, grant the initial platform role only from a trusted server shell:
+
+```powershell
+php artisan forgex:grant-platform-admin <supabase-auth-user-uuid> --confirm
+```
+
+The command requires explicit confirmation and does not expose a public promotion endpoint.
+
+## API and checks
+
+- `GET /api/v1/me` — requires a valid Supabase access token.
+- `GET /up` — Laravel health check.
+- `php artisan test` — tests run against in-memory SQLite and fake JWKS responses; no live Supabase project is needed.
+- `vendor/bin/pint --test` — PHP formatting check.
+- `composer audit` — dependency advisory check.

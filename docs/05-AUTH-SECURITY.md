@@ -27,6 +27,8 @@ Do not assume a fixed JWT algorithm or hard-code a legacy shared JWT secret. Ins
 - Enable backups and document restore testing.
 - Do not let Laravel use a superuser database account in production if a restricted role is practical.
 
+The Laravel API verifies asymmetric signing keys exposed by the project's HTTPS JWKS endpoint. Configure the exact issuer, JWKS URL, audience, and allowed signing algorithm(s) for that Supabase project; never infer or hard-code a legacy shared JWT secret. The implementation fails closed when this configuration is missing or does not match the token. If a project uses symmetric signing, stop and agree on a server-only verification approach before enabling authenticated API routes.
+
 ## 4. RLS policy
 Because clients do not directly access business tables in MVP, deny direct client access by default. If any client-side Supabase access is introduced (e.g. signed media or Realtime), create explicit RLS policies and test them with anonymous, authenticated and cross-mosque users. Never rely on hiding UI controls as authorization.
 
