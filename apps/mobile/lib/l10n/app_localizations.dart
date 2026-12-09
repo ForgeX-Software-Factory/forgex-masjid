@@ -463,6 +463,300 @@ abstract class AppLocalizations {
   /// **'أخرى'**
   String get prayerOther;
 
+  /// No description provided for @competitionsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسابقات'**
+  String get competitionsTitle;
+
+  /// No description provided for @competitionsOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسابقات المسجد'**
+  String get competitionsOpen;
+
+  /// No description provided for @competitionsOpenHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'شارك في المسابقات واطّلع على النتائج'**
+  String get competitionsOpenHint;
+
+  /// No description provided for @competitionsNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مسابقات لهذا المسجد حاليًا.'**
+  String get competitionsNone;
+
+  /// No description provided for @competitionStatusScheduled.
+  ///
+  /// In ar, this message translates to:
+  /// **'قادمة'**
+  String get competitionStatusScheduled;
+
+  /// No description provided for @competitionStatusOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفتوحة الآن'**
+  String get competitionStatusOpen;
+
+  /// No description provided for @competitionStatusClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت'**
+  String get competitionStatusClosed;
+
+  /// No description provided for @competitionStatusResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'النتائج منشورة'**
+  String get competitionStatusResults;
+
+  /// No description provided for @competitionQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} سؤال'**
+  String competitionQuestions(int count);
+
+  /// No description provided for @competitionAttempts.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحاولات: {used} من {max}'**
+  String competitionAttempts(int used, int max);
+
+  /// No description provided for @competitionStartsIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبدأ بعد {duration}'**
+  String competitionStartsIn(String duration);
+
+  /// No description provided for @competitionEndsIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتهي بعد {duration}'**
+  String competitionEndsIn(String duration);
+
+  /// No description provided for @durationDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'{days} يوم و{hours} ساعة'**
+  String durationDays(int days, int hours);
+
+  /// No description provided for @durationHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'{hours} ساعة و{minutes} دقيقة'**
+  String durationHours(int hours, int minutes);
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'{minutes} دقيقة و{seconds} ثانية'**
+  String durationMinutes(int minutes, int seconds);
+
+  /// No description provided for @competitionStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ المسابقة'**
+  String get competitionStart;
+
+  /// No description provided for @competitionContinue.
+  ///
+  /// In ar, this message translates to:
+  /// **'تابع محاولتك'**
+  String get competitionContinue;
+
+  /// No description provided for @competitionSignIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل الدخول للمشاركة'**
+  String get competitionSignIn;
+
+  /// No description provided for @competitionNoAttemptsLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدمت جميع المحاولات المتاحة.'**
+  String get competitionNoAttemptsLeft;
+
+  /// No description provided for @competitionClosedPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت المسابقة. ستُعلن النتائج بعد مراجعتها.'**
+  String get competitionClosedPending;
+
+  /// No description provided for @competitionSubmittedPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'سُلّمت إجاباتك. تظهر الدرجة والإجابات الصحيحة بعد نشر النتائج.'**
+  String get competitionSubmittedPending;
+
+  /// No description provided for @competitionRules.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُحسب الدرجة على الخادم. الترتيب حسب الدرجة الأعلى، وعند التساوي الأسبق في التسليم.'**
+  String get competitionRules;
+
+  /// No description provided for @competitionMyResult.
+  ///
+  /// In ar, this message translates to:
+  /// **'نتيجتك'**
+  String get competitionMyResult;
+
+  /// No description provided for @competitionRank.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترتيبك: {rank}'**
+  String competitionRank(int rank);
+
+  /// No description provided for @competitionScore.
+  ///
+  /// In ar, this message translates to:
+  /// **'{score} من {max}'**
+  String competitionScore(String score, String max);
+
+  /// No description provided for @competitionNoSubmission.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تسلّم أي محاولة في هذه المسابقة.'**
+  String get competitionNoSubmission;
+
+  /// No description provided for @competitionLeaderboard.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة الترتيب'**
+  String get competitionLeaderboard;
+
+  /// No description provided for @competitionLeaderboardEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مشاركات مسلّمة.'**
+  String get competitionLeaderboardEmpty;
+
+  /// No description provided for @competitionParticipant.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشارك'**
+  String get competitionParticipant;
+
+  /// No description provided for @competitionReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة الإجابات'**
+  String get competitionReview;
+
+  /// No description provided for @competitionYourAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجابتك'**
+  String get competitionYourAnswer;
+
+  /// No description provided for @competitionCorrectAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجابة الصحيحة'**
+  String get competitionCorrectAnswer;
+
+  /// No description provided for @competitionCorrect.
+  ///
+  /// In ar, this message translates to:
+  /// **'صحيحة'**
+  String get competitionCorrect;
+
+  /// No description provided for @competitionWrong.
+  ///
+  /// In ar, this message translates to:
+  /// **'خاطئة'**
+  String get competitionWrong;
+
+  /// No description provided for @attemptTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحاولة {number}'**
+  String attemptTitle(int number);
+
+  /// No description provided for @attemptQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'السؤال {number}'**
+  String attemptQuestion(int number);
+
+  /// No description provided for @attemptPoints.
+  ///
+  /// In ar, this message translates to:
+  /// **'{points} درجة'**
+  String attemptPoints(String points);
+
+  /// No description provided for @attemptTimeLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوقت المتبقي: {duration}'**
+  String attemptTimeLeft(String duration);
+
+  /// No description provided for @attemptTimeUp.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى وقت المسابقة.'**
+  String get attemptTimeUp;
+
+  /// No description provided for @attemptSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسليم الإجابات'**
+  String get attemptSubmit;
+
+  /// No description provided for @attemptSubmitConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسليم الإجابات نهائيًا؟ لا يمكن تعديلها بعد التسليم.'**
+  String get attemptSubmitConfirm;
+
+  /// No description provided for @attemptUnanswered.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أجبت عن كل الأسئلة.} =1{بقي سؤال واحد دون إجابة.} =2{بقي سؤالان دون إجابة.} few{بقيت {count} أسئلة دون إجابة.} other{بقي {count} سؤالًا دون إجابة.}}'**
+  String attemptUnanswered(int count);
+
+  /// No description provided for @attemptSaveFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حفظ الإجابة. تحقق من الاتصال.'**
+  String get attemptSaveFailed;
+
+  /// No description provided for @attemptSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تسليم إجاباتك.'**
+  String get attemptSubmitted;
+
+  /// No description provided for @attemptBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة إلى المسابقة'**
+  String get attemptBack;
+
+  /// No description provided for @cancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get cancel;
+
+  /// No description provided for @errorCompetitionNotOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسابقة غير مفتوحة الآن.'**
+  String get errorCompetitionNotOpen;
+
+  /// No description provided for @errorAttemptLimit.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدمت جميع المحاولات المتاحة.'**
+  String get errorAttemptLimit;
+
+  /// No description provided for @errorAttemptSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'سُلّمت هذه المحاولة مسبقًا.'**
+  String get errorAttemptSubmitted;
+
   /// No description provided for @configMissing.
   ///
   /// In ar, this message translates to:

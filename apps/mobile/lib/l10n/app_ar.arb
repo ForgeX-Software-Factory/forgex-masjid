@@ -77,6 +77,97 @@
   "prayerMaghrib": "المغرب",
   "prayerIsha": "العشاء",
   "prayerOther": "أخرى",
+  "competitionsTitle": "المسابقات",
+  "competitionsOpen": "مسابقات المسجد",
+  "competitionsOpenHint": "شارك في المسابقات واطّلع على النتائج",
+  "competitionsNone": "لا توجد مسابقات لهذا المسجد حاليًا.",
+  "competitionStatusScheduled": "قادمة",
+  "competitionStatusOpen": "مفتوحة الآن",
+  "competitionStatusClosed": "انتهت",
+  "competitionStatusResults": "النتائج منشورة",
+  "competitionQuestions": "{count} سؤال",
+  "@competitionQuestions": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "competitionAttempts": "المحاولات: {used} من {max}",
+  "@competitionAttempts": {
+    "placeholders": { "used": { "type": "int" }, "max": { "type": "int" } }
+  },
+  "competitionStartsIn": "تبدأ بعد {duration}",
+  "@competitionStartsIn": {
+    "placeholders": { "duration": { "type": "String" } }
+  },
+  "competitionEndsIn": "تنتهي بعد {duration}",
+  "@competitionEndsIn": {
+    "placeholders": { "duration": { "type": "String" } }
+  },
+  "durationDays": "{days} يوم و{hours} ساعة",
+  "@durationDays": {
+    "placeholders": { "days": { "type": "int" }, "hours": { "type": "int" } }
+  },
+  "durationHours": "{hours} ساعة و{minutes} دقيقة",
+  "@durationHours": {
+    "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } }
+  },
+  "durationMinutes": "{minutes} دقيقة و{seconds} ثانية",
+  "@durationMinutes": {
+    "placeholders": { "minutes": { "type": "int" }, "seconds": { "type": "int" } }
+  },
+  "competitionStart": "ابدأ المسابقة",
+  "competitionContinue": "تابع محاولتك",
+  "competitionSignIn": "سجّل الدخول للمشاركة",
+  "competitionNoAttemptsLeft": "استخدمت جميع المحاولات المتاحة.",
+  "competitionClosedPending": "انتهت المسابقة. ستُعلن النتائج بعد مراجعتها.",
+  "competitionSubmittedPending": "سُلّمت إجاباتك. تظهر الدرجة والإجابات الصحيحة بعد نشر النتائج.",
+  "competitionRules": "تُحسب الدرجة على الخادم. الترتيب حسب الدرجة الأعلى، وعند التساوي الأسبق في التسليم.",
+  "competitionMyResult": "نتيجتك",
+  "competitionRank": "ترتيبك: {rank}",
+  "@competitionRank": {
+    "placeholders": { "rank": { "type": "int" } }
+  },
+  "competitionScore": "{score} من {max}",
+  "@competitionScore": {
+    "placeholders": { "score": { "type": "String" }, "max": { "type": "String" } }
+  },
+  "competitionNoSubmission": "لم تسلّم أي محاولة في هذه المسابقة.",
+  "competitionLeaderboard": "لوحة الترتيب",
+  "competitionLeaderboardEmpty": "لا توجد مشاركات مسلّمة.",
+  "competitionParticipant": "مشارك",
+  "competitionReview": "مراجعة الإجابات",
+  "competitionYourAnswer": "إجابتك",
+  "competitionCorrectAnswer": "الإجابة الصحيحة",
+  "competitionCorrect": "صحيحة",
+  "competitionWrong": "خاطئة",
+  "attemptTitle": "المحاولة {number}",
+  "@attemptTitle": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "attemptQuestion": "السؤال {number}",
+  "@attemptQuestion": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "attemptPoints": "{points} درجة",
+  "@attemptPoints": {
+    "placeholders": { "points": { "type": "String" } }
+  },
+  "attemptTimeLeft": "الوقت المتبقي: {duration}",
+  "@attemptTimeLeft": {
+    "placeholders": { "duration": { "type": "String" } }
+  },
+  "attemptTimeUp": "انتهى وقت المسابقة.",
+  "attemptSubmit": "تسليم الإجابات",
+  "attemptSubmitConfirm": "تسليم الإجابات نهائيًا؟ لا يمكن تعديلها بعد التسليم.",
+  "attemptUnanswered": "{count, plural, =0{أجبت عن كل الأسئلة.} =1{بقي سؤال واحد دون إجابة.} =2{بقي سؤالان دون إجابة.} few{بقيت {count} أسئلة دون إجابة.} other{بقي {count} سؤالًا دون إجابة.}}",
+  "@attemptUnanswered": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "attemptSaveFailed": "تعذّر حفظ الإجابة. تحقق من الاتصال.",
+  "attemptSubmitted": "تم تسليم إجاباتك.",
+  "attemptBack": "العودة إلى المسابقة",
+  "cancel": "إلغاء",
+  "errorCompetitionNotOpen": "المسابقة غير مفتوحة الآن.",
+  "errorAttemptLimit": "استخدمت جميع المحاولات المتاحة.",
+  "errorAttemptSubmitted": "سُلّمت هذه المحاولة مسبقًا.",
   "configMissing": "إعدادات التطبيق غير مكتملة: {names}",
   "@configMissing": {
     "placeholders": { "names": { "type": "String" } }

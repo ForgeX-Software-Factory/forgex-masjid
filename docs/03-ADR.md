@@ -39,3 +39,7 @@ A person can hold different roles in different mosques. Platform-level roles are
 ## ADR-010: Historical Ramadan seasons
 **Status:** Accepted  
 A new Ramadan season never overwrites prior seasons. Published historical plans remain retrievable and become read-only unless explicitly reopened by authorized platform policy.
+
+## ADR-011: Competition attempts and answer secrecy
+**Status:** Accepted  
+"Open" is derived from the competition window in server time rather than stored, so no scheduler is needed and device clocks are never trusted. A participant has at most one unfinished attempt; starting again resumes it, and the attempt limit is enforced in a transaction backed by unique indexes. Clients send selected option ids only and the server scores on submit, idempotently. Correct options, explanations, scores and the leaderboard stay hidden until results are published and the optional reveal time has passed — including the participant's own score, because score differences across attempts would expose the answer key. Questions reach participants only inside their own attempt.

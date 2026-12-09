@@ -106,6 +106,9 @@ return [
 
     'api_rate_limit_per_minute' => (int) env('API_RATE_LIMIT_PER_MINUTE', 120),
 
+    // Competition attempts, answers and submissions per signed-in user per minute.
+    'competition_rate_limit_per_minute' => (int) env('COMPETITION_RATE_LIMIT_PER_MINUTE', 60),
+
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),

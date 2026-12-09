@@ -3,6 +3,7 @@ import { RequireAuth } from '../core/auth/RequireAuth'
 import { ar } from '../core/localization/ar'
 import { AdminLayout } from '../layouts/AdminLayout'
 import { SignInPage } from '../modules/auth/SignInPage'
+import { CompetitionPage } from '../modules/competitions/CompetitionPage'
 import { MosqueCreatePage } from '../modules/mosques/MosqueCreatePage'
 import { MosqueDetailPage } from '../modules/mosques/MosqueDetailPage'
 import { MosqueListPage } from '../modules/mosques/MosqueListPage'
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
       { path: 'mosques/:mosqueId', element: <MosqueDetailPage /> },
       { path: 'seasons/:seasonId', element: <SeasonPage /> },
       { path: 'khatmah-plans/:planId', element: <PlanPage /> },
+      { path: 'competitions/:competitionId', element: <CompetitionPage /> },
       { path: '*', element: <p>{ar.notFound}</p> },
     ],
   },

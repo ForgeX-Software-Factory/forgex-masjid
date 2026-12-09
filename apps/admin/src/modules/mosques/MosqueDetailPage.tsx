@@ -5,6 +5,7 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { describeError } from '../../core/api/describeError'
 import { ar } from '../../core/localization/ar'
 import { canEditProfile, hasPermission } from '../../core/permissions/permissions'
+import { CompetitionsPanel } from '../competitions/CompetitionsPanel'
 import { MembersPanel } from '../members/MembersPanel'
 import { SeasonsPanel } from '../ramadan/SeasonsPanel'
 import { useCurrentUser, useManagedMosque, useUpdateMosque } from './api'
@@ -69,6 +70,7 @@ export function MosqueDetailPage() {
 
       {user.is_platform_admin && <MosqueStatusPanel mosque={data} user={user} />}
       {hasPermission(data, 'khatmah.manage') && <SeasonsPanel mosque={data} />}
+      {hasPermission(data, 'competition.manage') && <CompetitionsPanel mosque={data} />}
       {hasPermission(data, 'members.manage') && <MembersPanel mosqueId={data.id} currentUserId={user.id} />}
     </section>
   )

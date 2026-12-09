@@ -31,6 +31,12 @@ tags:
     description: Published Ramadan seasons and khatmah schedules.
   - name: Ramadan administration
     description: Seasons, khatmah plans and schedules (requires khatmah.manage).
+  - name: Competitions
+    description: Public competition definitions and leaderboards (no answers before reveal).
+  - name: Competition participation
+    description: Signed-in attempts, answers and results. Scored on the server.
+  - name: Competition administration
+    description: Competitions, questions, lifecycle and results (requires competition.manage).
 security:
   - bearerAuth: []
 paths:
@@ -837,6 +843,567 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /mosques/{slug}/competitions:
+    get:
+      operationId: listPublicCompetitions
+      summary: Public competitions of a mosque (no questions or answers)
+      tags:
+        - Competitions
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Scheduled, open, closed and results-published competitions, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCompetitionPage"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /competitions/{competitionId}:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    get:
+      operationId: getPublicCompetition
+      summary: Public competition definition
+      description: |
+        Never contains questions or the answer key before answers are revealed.
+        After results are published and results_reveal_at has passed,
+        `questions` carries the answer review.
+      tags:
+        - Competitions
+      security: []
+      responses:
+        "200":
+          description: The competition.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PublicCompetition"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /competitions/{competitionId}/leaderboard:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    get:
+      operationId: getCompetitionLeaderboard
+      summary: Top 100 by best attempt; score descending, then earlier submission
+      tags:
+        - Competitions
+      security: []
+      responses:
+        "200":
+          description: Ranked display names and scores. Account ids are never exposed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Leaderboard"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /competitions/{competitionId}/attempts:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: startCompetitionAttempt
+      summary: Start a new attempt, or resume the caller's unfinished one
+      description: |
+        Allowed only while the competition is open (server time) and the
+        attempt limit allows. Returns 201 for a new attempt and 200 when the
+        caller's in-progress attempt is resumed. Rate-limited per user.
+      tags:
+        - Competition participation
+      responses:
+        "200":
+          description: The resumed attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        "201":
+          description: The new attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /competitions/{competitionId}/my-result:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    get:
+      operationId: getMyCompetitionResult
+      summary: The caller's attempts; scores and rank only after reveal
+      tags:
+        - Competition participation
+      responses:
+        "200":
+          description: The caller's result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyResultEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /attempts/{attemptId}:
+    parameters:
+      - $ref: "#/components/parameters/AttemptId"
+    get:
+      operationId: getAttempt
+      summary: The caller's own attempt (other users' attempts are not found)
+      tags:
+        - Competition participation
+      responses:
+        "200":
+          description: The attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /attempts/{attemptId}/answers:
+    parameters:
+      - $ref: "#/components/parameters/AttemptId"
+    put:
+      operationId: saveAttemptAnswers
+      summary: Save selected options (option ids only) while the attempt is in progress
+      tags:
+        - Competition participation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnswersRequest"
+      responses:
+        "200":
+          description: The attempt with saved selections.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /attempts/{attemptId}/submit:
+    parameters:
+      - $ref: "#/components/parameters/AttemptId"
+    post:
+      operationId: submitAttempt
+      summary: Final submit; scored on the server, idempotent
+      description: Optional `answers` are saved first. Submitting an already submitted attempt returns it unchanged.
+      tags:
+        - Competition participation
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnswersRequest"
+      responses:
+        "200":
+          description: The submitted attempt. Scores appear only after reveal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /admin/mosques/{mosqueId}/competitions:
+    parameters:
+      - $ref: "#/components/parameters/MosqueId"
+    get:
+      operationId: listAdminCompetitions
+      summary: Competitions of a mosque (requires competition.manage)
+      tags:
+        - Competition administration
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Competitions, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionPage"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createCompetition
+      summary: Create a draft competition
+      tags:
+        - Competition administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompetitionFields"
+      responses:
+        "201":
+          description: The draft competition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/competitions/{competitionId}:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    get:
+      operationId: getAdminCompetition
+      summary: Competition with questions and answer key
+      tags:
+        - Competition administration
+      responses:
+        "200":
+          description: The competition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateCompetition
+      summary: Update a competition
+      description: After publication only title, description and results_reveal_at may change (COMPETITION_LOCKED).
+      tags:
+        - Competition administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompetitionFields"
+      responses:
+        "200":
+          description: The updated competition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/competitions/{competitionId}/publish:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: publishCompetition
+      summary: Publish a draft (needs at least one question and a future end time)
+      description: Idempotent when the competition is already in the target state.
+      tags:
+        - Competition administration
+      responses:
+        "200":
+          description: The competition after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/competitions/{competitionId}/unpublish:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: unpublishCompetition
+      summary: Return to draft before the start time when there are no attempts
+      description: Idempotent when the competition is already in the target state.
+      tags:
+        - Competition administration
+      responses:
+        "200":
+          description: The competition after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/competitions/{competitionId}/close:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: closeCompetition
+      summary: Close early; unfinished attempts are not scored
+      description: Idempotent when the competition is already in the target state.
+      tags:
+        - Competition administration
+      responses:
+        "200":
+          description: The competition after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/competitions/{competitionId}/publish-results:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: publishCompetitionResults
+      summary: Publish results after close or the end of the window
+      description: Idempotent when the competition is already in the target state.
+      tags:
+        - Competition administration
+      responses:
+        "200":
+          description: The competition after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/competitions/{competitionId}/archive:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: archiveCompetition
+      summary: Archive a draft, closed or results-published competition
+      description: Idempotent when the competition is already in the target state.
+      tags:
+        - Competition administration
+      responses:
+        "200":
+          description: The competition after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/competitions/{competitionId}/results:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    get:
+      operationId: getCompetitionResults
+      summary: Ranked results for staff, available at any time
+      tags:
+        - Competition administration
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Ranked participants (100 per page) with attempt counts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminResults"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/competitions/{competitionId}/questions:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    post:
+      operationId: createQuestion
+      summary: Add a question to a draft competition
+      tags:
+        - Competition administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionFields"
+      responses:
+        "201":
+          description: The question.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQuestionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/competitions/{competitionId}/question-order:
+    parameters:
+      - $ref: "#/components/parameters/CompetitionId"
+    put:
+      operationId: reorderQuestions
+      summary: Set the order of all questions of a draft competition
+      tags:
+        - Competition administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question_ids]
+              properties:
+                question_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "200":
+          description: The competition with reordered questions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompetitionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/questions/{questionId}:
+    parameters:
+      - $ref: "#/components/parameters/QuestionId"
+    patch:
+      operationId: updateQuestion
+      summary: Update a question of a draft competition; `options` replaces all options
+      tags:
+        - Competition administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionFields"
+      responses:
+        "200":
+          description: The question.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQuestionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      operationId: deleteQuestion
+      summary: Delete a question of a draft competition
+      tags:
+        - Competition administration
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   securitySchemes:
     bearerAuth:
@@ -861,6 +1428,27 @@ components:
         format: uuid
     PlanId:
       name: planId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CompetitionId:
+      name: competitionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AttemptId:
+      name: attemptId
       in: path
       required: true
       schema:
@@ -922,8 +1510,12 @@ components:
         MOSQUE_ARCHIVED, MOSQUE_NOT_EDITABLE, INVALID_STATUS_TRANSITION,
         MEMBERSHIP_EXISTS, CANNOT_MODIFY_OWN_MEMBERSHIP, SEASON_ARCHIVED,
         SEASON_DATES_LOCKED, SEASON_OVERLAP, SCHEDULE_OUTSIDE_SEASON,
-        KHATMAH_PLAN_PUBLISHED, KHATMAH_PLAN_EMPTY and
-        KHATMAH_PLAN_ALREADY_PUBLISHED.
+        KHATMAH_PLAN_PUBLISHED, KHATMAH_PLAN_EMPTY,
+        KHATMAH_PLAN_ALREADY_PUBLISHED, COMPETITION_LOCKED,
+        COMPETITION_ARCHIVED, COMPETITION_NOT_READY, COMPETITION_STARTED,
+        COMPETITION_NOT_CLOSED, COMPETITION_NOT_OPEN, QUESTION_ORDER_MISMATCH,
+        TOO_MANY_QUESTIONS, ATTEMPT_LIMIT_REACHED, ATTEMPT_ALREADY_SUBMITTED and
+        RESULTS_NOT_PUBLISHED.
       content:
         application/json:
           schema:
@@ -1451,3 +2043,503 @@ components:
             schedule_date:
               type: string
               format: date
+    CompetitionStatus:
+      type: string
+      description: |
+        Stored: draft, scheduled, closed, results_published, archived.
+        Public and effective status adds open: a scheduled competition is open
+        while server time is between starts_at and ends_at.
+      enum:
+        - draft
+        - scheduled
+        - open
+        - closed
+        - results_published
+        - archived
+    QuestionType:
+      type: string
+      enum:
+        - single_choice
+        - true_false
+    Decimal:
+      type: string
+      pattern: "^\\d+\\.\\d{2}$"
+      examples:
+        - "2.00"
+    CompetitionFields:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: [string, "null"]
+          maxLength: 5000
+        season_id:
+          type: [string, "null"]
+          format: uuid
+          description: Optional Ramadan season of the same mosque.
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          description: Must be after starts_at.
+        results_reveal_at:
+          type: [string, "null"]
+          format: date-time
+          description: Not before ends_at. Answers stay hidden until results are published and this time has passed.
+        max_attempts:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 1
+        shuffle_questions:
+          type: boolean
+          default: false
+        shuffle_options:
+          type: boolean
+          default: false
+    AdminCompetition:
+      type: object
+      required: [id, mosque_id, title, status, effective_status, starts_at, ends_at, max_attempts, answers_revealed, server_time]
+      properties:
+        id:
+          type: string
+          format: uuid
+        mosque_id:
+          type: string
+          format: uuid
+        season_id:
+          type: [string, "null"]
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/CompetitionStatus"
+        effective_status:
+          $ref: "#/components/schemas/CompetitionStatus"
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        results_reveal_at:
+          type: [string, "null"]
+          format: date-time
+        max_attempts:
+          type: integer
+        shuffle_questions:
+          type: boolean
+        shuffle_options:
+          type: boolean
+        published_at:
+          type: [string, "null"]
+          format: date-time
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        results_published_at:
+          type: [string, "null"]
+          format: date-time
+        answers_revealed:
+          type: boolean
+        question_count:
+          type: integer
+        attempt_count:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminQuestion"
+        server_time:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AdminCompetitionEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminCompetition"
+    AdminCompetitionPage:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCompetition"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+    QuestionFields:
+      type: object
+      description: On update every field is optional; `options` is required when question_type changes.
+      properties:
+        question_text:
+          type: string
+          maxLength: 1000
+        question_type:
+          $ref: "#/components/schemas/QuestionType"
+        points:
+          type: number
+          minimum: 0
+          maximum: 1000
+          default: 1
+        explanation:
+          type: [string, "null"]
+          maxLength: 2000
+        options:
+          type: array
+          description: 2–10 options (exactly 2 for true_false), exactly one correct.
+          minItems: 2
+          maxItems: 10
+          items:
+            type: object
+            required: [option_text, is_correct]
+            properties:
+              option_text:
+                type: string
+                maxLength: 300
+              is_correct:
+                type: boolean
+    AdminQuestion:
+      type: object
+      required: [id, competition_id, question_text, question_type, points, display_order, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        competition_id:
+          type: string
+          format: uuid
+        question_text:
+          type: string
+        question_type:
+          $ref: "#/components/schemas/QuestionType"
+        points:
+          $ref: "#/components/schemas/Decimal"
+        display_order:
+          type: integer
+        explanation:
+          type: [string, "null"]
+        options:
+          type: array
+          items:
+            type: object
+            required: [id, option_text, display_order, is_correct]
+            properties:
+              id:
+                type: string
+                format: uuid
+              option_text:
+                type: string
+              display_order:
+                type: integer
+              is_correct:
+                type: boolean
+    AdminQuestionEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminQuestion"
+    AdminResults:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/LeaderboardRow"
+              - type: object
+                properties:
+                  user_profile_id:
+                    type: string
+                    format: uuid
+        meta:
+          type: object
+          properties:
+            current_page:
+              type: integer
+            last_page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+              description: Participants with a submitted attempt.
+            in_progress:
+              type: integer
+            submitted:
+              type: integer
+    PublicOption:
+      type: object
+      required: [id, option_text]
+      properties:
+        id:
+          type: string
+          format: uuid
+        option_text:
+          type: string
+    PublicCompetition:
+      type: object
+      required: [id, title, status, starts_at, ends_at, max_attempts, results_available, server_time]
+      properties:
+        id:
+          type: string
+          format: uuid
+        mosque:
+          type: object
+          properties:
+            slug:
+              type: string
+            name:
+              type: string
+        season_id:
+          type: [string, "null"]
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/CompetitionStatus"
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        results_reveal_at:
+          type: [string, "null"]
+          format: date-time
+        max_attempts:
+          type: integer
+        question_count:
+          type: integer
+        results_available:
+          type: boolean
+        questions:
+          type: array
+          description: Answer review; present only when results_available is true.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              question_text:
+                type: string
+              question_type:
+                $ref: "#/components/schemas/QuestionType"
+              points:
+                $ref: "#/components/schemas/Decimal"
+              options:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicOption"
+              correct_option_id:
+                type: string
+                format: uuid
+              explanation:
+                type: [string, "null"]
+        server_time:
+          type: string
+          format: date-time
+    PublicCompetitionPage:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicCompetition"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+    AnswersRequest:
+      type: object
+      properties:
+        answers:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [question_id, selected_option_id]
+            properties:
+              question_id:
+                type: string
+                format: uuid
+              selected_option_id:
+                type: [string, "null"]
+                format: uuid
+    Attempt:
+      type: object
+      description: |
+        The caller's attempt. correct_option_id, is_correct, explanation, score
+        and max_score are present only when results_available is true.
+      required: [id, competition_id, attempt_number, status, started_at, ends_at, server_time, results_available, questions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        competition_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+        status:
+          type: string
+          enum: [in_progress, submitted, voided]
+        started_at:
+          type: string
+          format: date-time
+        submitted_at:
+          type: [string, "null"]
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        server_time:
+          type: string
+          format: date-time
+        results_available:
+          type: boolean
+        score:
+          $ref: "#/components/schemas/Decimal"
+        max_score:
+          $ref: "#/components/schemas/Decimal"
+        questions:
+          type: array
+          description: In a stable per-attempt order when shuffling is enabled.
+          items:
+            type: object
+            required: [id, question_text, question_type, points, options, selected_option_id]
+            properties:
+              id:
+                type: string
+                format: uuid
+              question_text:
+                type: string
+              question_type:
+                $ref: "#/components/schemas/QuestionType"
+              points:
+                $ref: "#/components/schemas/Decimal"
+              options:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicOption"
+              selected_option_id:
+                type: [string, "null"]
+                format: uuid
+              correct_option_id:
+                type: [string, "null"]
+                format: uuid
+              is_correct:
+                type: boolean
+              explanation:
+                type: [string, "null"]
+    AttemptEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Attempt"
+    MyResultEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [competition_id, results_available, attempts_used, max_attempts, attempts, best]
+          properties:
+            competition_id:
+              type: string
+              format: uuid
+            results_available:
+              type: boolean
+            attempts_used:
+              type: integer
+            max_attempts:
+              type: integer
+            attempts:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  attempt_number:
+                    type: integer
+                  status:
+                    type: string
+                  started_at:
+                    type: string
+                    format: date-time
+                  submitted_at:
+                    type: [string, "null"]
+                    format: date-time
+                  score:
+                    $ref: "#/components/schemas/Decimal"
+                  max_score:
+                    $ref: "#/components/schemas/Decimal"
+            best:
+              description: Best attempt and rank; null before reveal or without a submitted attempt.
+              type: [object, "null"]
+              properties:
+                rank:
+                  type: integer
+                attempt_id:
+                  type: string
+                  format: uuid
+                score:
+                  $ref: "#/components/schemas/Decimal"
+                max_score:
+                  $ref: "#/components/schemas/Decimal"
+    LeaderboardRow:
+      type: object
+      required: [rank, display_name, score, max_score, submitted_at]
+      properties:
+        rank:
+          type: integer
+        display_name:
+          type: [string, "null"]
+        score:
+          $ref: "#/components/schemas/Decimal"
+        max_score:
+          $ref: "#/components/schemas/Decimal"
+        submitted_at:
+          type: string
+          format: date-time
+    Leaderboard:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardRow"
+        meta:
+          type: object
+          properties:
+            participants:
+              type: integer
+            tie_break:
+              type: string
+              const: score_desc_then_submitted_at_asc

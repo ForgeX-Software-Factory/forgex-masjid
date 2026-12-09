@@ -145,3 +145,88 @@ export interface SeasonInput {
 }
 
 export type ScheduleItemInput = Omit<ScheduleItem, 'id' | 'schedule_date'>
+
+/** Stored statuses plus "open", which the API derives from the window in server time. */
+export type CompetitionStatus = 'draft' | 'scheduled' | 'open' | 'closed' | 'results_published' | 'archived'
+
+export type QuestionType = 'single_choice' | 'true_false'
+
+export interface QuestionOption {
+  id: string
+  option_text: string
+  display_order: number
+  is_correct: boolean
+}
+
+export interface Question {
+  id: string
+  competition_id: string
+  question_text: string
+  question_type: QuestionType
+  points: string
+  display_order: number
+  explanation: string | null
+  options: QuestionOption[]
+}
+
+export interface Competition {
+  id: string
+  mosque_id: string
+  season_id: string | null
+  title: string
+  description: string | null
+  status: CompetitionStatus
+  effective_status: CompetitionStatus
+  starts_at: string
+  ends_at: string
+  results_reveal_at: string | null
+  max_attempts: number
+  shuffle_questions: boolean
+  shuffle_options: boolean
+  published_at: string | null
+  closed_at: string | null
+  results_published_at: string | null
+  answers_revealed: boolean
+  question_count?: number
+  attempt_count?: number
+  questions?: Question[]
+  server_time: string
+  created_at: string
+  updated_at: string
+}
+
+export interface CompetitionInput {
+  title?: string
+  description?: string | null
+  season_id?: string | null
+  starts_at?: string
+  ends_at?: string
+  results_reveal_at?: string | null
+  max_attempts?: number
+  shuffle_questions?: boolean
+  shuffle_options?: boolean
+}
+
+export interface QuestionInput {
+  question_text?: string
+  question_type?: QuestionType
+  points?: number
+  explanation?: string | null
+  options?: { option_text: string; is_correct: boolean }[]
+}
+
+export type CompetitionTransition = 'publish' | 'unpublish' | 'close' | 'publish-results' | 'archive'
+
+export interface ResultRow {
+  rank: number
+  user_profile_id: string
+  display_name: string | null
+  score: string
+  max_score: string
+  submitted_at: string
+}
+
+export interface ResultsPage {
+  data: ResultRow[]
+  meta: { current_page: number; last_page: number; per_page: number; total: number; in_progress: number; submitted: number }
+}
