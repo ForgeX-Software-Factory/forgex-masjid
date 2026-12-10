@@ -89,7 +89,8 @@ Store dumps encrypted in a separate account or bucket. They contain personal dat
 
 **Restore drill.** Run it before the first production release, then quarterly:
 1. Create an empty PostgreSQL database of the same major version.
-2. Restore: `pg_restore --no-owner --no-privileges --dbname "$RESTORE_URL" forgex-….dump`.
+   `public.user_profiles` references `auth.users`. Restore into a Supabase project whose Auth users are present (a restored Supabase backup, or `pg_dump --schema=auth --data-only` restored first). For a plain PostgreSQL rehearsal, first create `auth.users(id uuid primary key)` and load the user ids.
+2. Restore: `pg_restore --no-owner --no-privileges --dbname "$RESTORE_URL" forgex-….dump`. The single "schema public already exists" error is expected.
 3. Point an API container at it: `php artisan migrate:status`. It must show every migration as `Ran` and none pending.
 4. Compare row counts for `mosques`, `ramadan_seasons`, `khatmah_plans`, `competitions`, `competition_attempts`, `announcements` and `user_profiles` against the source.
 5. Run `scripts/smoke-test.sh` against that API.
@@ -97,7 +98,7 @@ Store dumps encrypted in a separate account or bucket. They contain personal dat
 
 | Date | Environment | Dump → restore time | Result | By |
 |---|---|---|---|---|
-| 2026-12-09 | Local rehearsal (local Supabase → throwaway PostgreSQL 17) | see PR | Procedure verified; repeat on staging | Implementation agent |
+| 2026-12-10 | Local rehearsal: local Supabase (PostgreSQL 17.6) → throwaway PostgreSQL 17 | 76 KB, about 3 s end to end | Passed. 14/14 migrations `Ran`, row counts identical, smoke test passed apart from the PHP dev server's `X-Powered-By` (the image hides it). Repeat on staging. | Implementation agent |
 
 **Recovery targets** are proposed and pending product-owner approval:
 - RPO 24 h with daily backups, or minutes with PITR.

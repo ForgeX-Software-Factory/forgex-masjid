@@ -71,6 +71,7 @@ Document names and purpose, never commit values:
 Client builds may contain only public Supabase URL/key and public API base URL. Never embed database credentials, service-role key or FCM server credentials.
 
 ## 6. Release checklist
+Current status and the operating procedure: [12-RELEASE.md](12-RELEASE.md); product-owner acceptance: [13-ACCEPTANCE.md](13-ACCEPTANCE.md).
 - Migrations tested on staging.
 - Backup and restore plan validated.
 - Auth/JWT validation verified with current Supabase signing configuration.
