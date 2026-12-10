@@ -34,10 +34,11 @@ class _MosqueDirectoryScreenState extends ConsumerState<MosqueDirectoryScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: SearchBar(
+            // A full-height text field: the whole 48dp+ box is the tap target
+            // and the hint doubles as the accessible label.
+            child: TextField(
               controller: _search,
-              hintText: l10n.searchHint,
-              leading: const Icon(Icons.search),
+              decoration: InputDecoration(labelText: l10n.searchHint, prefixIcon: const Icon(Icons.search)),
               textInputAction: TextInputAction.search,
               onSubmitted: controller.search,
             ),

@@ -109,6 +109,17 @@ return [
     // Competition attempts, answers and submissions per signed-in user per minute.
     'competition_rate_limit_per_minute' => (int) env('COMPETITION_RATE_LIMIT_PER_MINUTE', 60),
 
+    /*
+    | Retention of personal and operational data (docs/05 §7). Defaults are a
+    | proposal pending product-owner approval; see docs/12-RELEASE.md.
+    */
+    'retention' => [
+        'notification_delivery_days' => (int) env('RETENTION_NOTIFICATION_DELIVERY_DAYS', 90),
+        'revoked_device_token_days' => (int) env('RETENTION_REVOKED_DEVICE_TOKEN_DAYS', 30),
+        'inactive_device_token_days' => (int) env('RETENTION_INACTIVE_DEVICE_TOKEN_DAYS', 180),
+        'audit_log_days' => (int) env('RETENTION_AUDIT_LOG_DAYS', 730),
+    ],
+
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),

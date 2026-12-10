@@ -41,7 +41,8 @@ class AnnouncementScreen extends ConsumerWidget {
               Text(formatAnnouncementTime(context, value.publishAt!), style: textTheme.bodySmall),
             ],
             const SizedBox(height: 16),
-            SelectableText(value.body, style: textTheme.bodyLarge),
+            // Copyable without exposing the body as a read-only text field.
+            SelectionArea(child: Text(value.body, style: textTheme.bodyLarge)),
           ],
         ),
         // Expired or archived announcements are no longer public.

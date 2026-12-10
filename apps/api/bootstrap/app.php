@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Modules\Identity\Presentation\Http\Middleware\AuthenticateSupabase;
 use App\Modules\SharedKernel\Domain\DomainRuleViolation;
 use Illuminate\Auth\AuthenticationException;
@@ -34,6 +35,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'supabase.auth' => AuthenticateSupabase::class,
         ]);
         $middleware->throttleApi();
+        $middleware->append(SecurityHeaders::class);
+        // Behind a load balancer the client IP (used for rate limits) comes from
+        // X-Forwarded-For, trusted only for the proxies listed in TRUSTED_PROXIES.
+        $trustedProxies = array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '')))));
+        if ($trustedProxies !== []) {
+            $middleware->trustProxies(at: $trustedProxies === ['*'] ? '*' : $trustedProxies);
+        }
         // Authenticate before resolving route models so anonymous callers cannot
         // probe which mosque/membership identifiers exist.
         $middleware->prependToPriorityList(SubstituteBindings::class, AuthenticateSupabase::class);
@@ -74,5 +82,12 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             return $apiError($code, $message, $status, [], $exception->getHeaders());
+        });
+
+        // Anything else is an unexpected failure: never expose internals outside debug mode.
+        $exceptions->render(function (Throwable $exception, Request $request) use ($isApi, $apiError) {
+            if ($isApi($request) && ! config('app.debug')) {
+                return $apiError('SERVER_ERROR', 'The request could not be completed.', 500);
+            }
         });
     })->create();

@@ -181,6 +181,26 @@ describe('competition administration', () => {
     expect(within(panel).queryByText(`(${t.questions.correct})`, { exact: false })).not.toBeInTheDocument()
   })
 
+  it('moves between tabs with the keyboard in right-to-left order', async () => {
+    const { api } = pageApi(competition())
+    renderApp('/competitions/c1', api)
+
+    const questionsTab = await screen.findByRole('tab', { name: t.tabs.questions })
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName(t.tabs.questions)
+    questionsTab.focus()
+    document.documentElement.dir = 'rtl'
+    await userEvent.keyboard('{ArrowLeft}')
+    const previewTab = screen.getByRole('tab', { name: t.tabs.preview })
+    expect(previewTab).toHaveFocus()
+    expect(previewTab).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName(t.tabs.preview)
+    await userEvent.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: t.tabs.results })).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(previewTab).toHaveFocus()
+    document.documentElement.dir = ''
+  })
+
   it('ranks results with the published tie-break rule', async () => {
     const { api } = pageApi(competition({ status: 'closed', effective_status: 'closed' }), {
       'GET /admin/competitions/c1/results?page=1': () => ({

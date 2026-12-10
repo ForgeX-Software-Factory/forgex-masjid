@@ -24,6 +24,21 @@ describe('mosque administration pages', () => {
     expect(screen.queryByRole('link', { name: ar.mosques.new })).not.toBeInTheDocument()
   })
 
+  it('offers a skip link to the main content as the first focus stop', async () => {
+    const { api } = fakeApi({
+      'GET /me': () => ({ data: user() }),
+      'GET /admin/mosques': () => page([MOSQUE]),
+    })
+    renderApp('/mosques', api)
+    await screen.findByRole('link', { name: MOSQUE.name })
+
+    await userEvent.tab()
+    const skip = screen.getByRole('link', { name: ar.skipToContent })
+    expect(skip).toHaveFocus()
+    expect(skip).toHaveAttribute('href', '#main')
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
+  })
+
   it('offers mosque creation to platform admins', async () => {
     const { api } = fakeApi({
       'GET /me': () => ({ data: user({ is_platform_admin: true }) }),

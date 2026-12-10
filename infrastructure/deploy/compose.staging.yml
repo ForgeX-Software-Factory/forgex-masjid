@@ -1,0 +1,81 @@
+# ForgeX Masjid staging stack. PostgreSQL, Auth and Storage are the managed
+# Supabase project (never self-hosted for the MVP); TLS terminates at the
+# platform's load balancer in front of the api and admin ports.
+#
+#   cp infrastructure/deploy/.env.staging.example infrastructure/deploy/.env.staging   # fill in, never commit
+#   docker compose -f infrastructure/deploy/compose.staging.yml --env-file infrastructure/deploy/.env.staging build
+#   docker compose -f infrastructure/deploy/compose.staging.yml --env-file infrastructure/deploy/.env.staging run --rm migrate
+#   docker compose -f infrastructure/deploy/compose.staging.yml --env-file infrastructure/deploy/.env.staging up -d
+# See docs/12-RELEASE.md for the full procedure, smoke test and rollback.
+
+name: forgex-staging
+
+x-api: &api
+  image: ${API_IMAGE:-forgex-api:staging}
+  build:
+    context: ../..
+    dockerfile: infrastructure/docker/api/Dockerfile
+  env_file: .env.staging
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /var/www/html/storage/framework/cache:uid=33,gid=33
+    - /var/www/html/storage/framework/sessions:uid=33,gid=33
+    - /var/www/html/storage/framework/views:uid=33,gid=33
+    - /var/www/html/storage/logs:uid=33,gid=33
+    - /var/www/html/bootstrap/cache:uid=33,gid=33
+    - /tmp
+    - /var/run/apache2:uid=33,gid=33
+    - /var/lock/apache2:uid=33,gid=33
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  secrets:
+    - source: fcm_service_account
+      target: /run/secrets/fcm-service-account.json
+
+services:
+  api:
+    <<: *api
+    environment:
+      CONTAINER_ROLE: web
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  worker:
+    <<: *api
+    environment:
+      CONTAINER_ROLE: worker
+
+  scheduler:
+    <<: *api
+    environment:
+      CONTAINER_ROLE: scheduler
+
+  # One-off: docker compose ... run --rm migrate
+  migrate:
+    <<: *api
+    restart: "no"
+    profiles: [ops]
+    command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
+
+  admin:
+    image: ${ADMIN_IMAGE:-forgex-admin:staging}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/admin/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?set VITE_SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:?set VITE_SUPABASE_PUBLISHABLE_KEY}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:?set VITE_API_BASE_URL}
+    environment:
+      ADMIN_CONNECT_SRC: ${ADMIN_CONNECT_SRC:?set ADMIN_CONNECT_SRC}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${ADMIN_PORT:-8081}:8080"
+
+secrets:
+  fcm_service_account:
+    file: ${FCM_SERVICE_ACCOUNT_FILE:-./secrets/fcm-service-account.json}

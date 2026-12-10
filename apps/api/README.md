@@ -68,6 +68,14 @@ Push delivery uses Firebase Cloud Messaging HTTP v1 with a service account:
 
 When either value is empty, push is disabled: announcements still publish, and notification campaigns are skipped with a log warning.
 
+## Security and operations
+
+- Every response carries defensive headers (`nosniff`, `DENY` framing, no referrer, a locked-down CSP); authenticated responses are `no-store`; HTTPS requests get HSTS.
+- With `APP_DEBUG=false`, unexpected failures return `500 SERVER_ERROR` without internal details.
+- Behind a load balancer set `TRUSTED_PROXIES` so rate limits apply per client rather than per proxy.
+- `php artisan forgex:check-production` fails when a deployed environment is misconfigured (debug on, non-HTTPS URLs, database without TLS, wildcard CORS, sync queue, unreadable FCM key). Run it during every deployment.
+- The scheduler runs `forgex:apply-retention` daily: it deletes notification deliveries, long-revoked device tokens and old audit records, and revokes tokens of devices that stopped opening the app. Periods are set by the `RETENTION_*` variables.
+
 ## API and checks
 
 - `GET /api/v1/me` — requires a valid Supabase access token.

@@ -2,7 +2,7 @@
 
 ForgeX Masjid is a standalone, multi-mosque platform for Ramadan Qur'an recitation schedules, Islamic competitions, and mosque announcements. It is an independent product repository; it does not depend on other ForgeX projects.
 
-**Status:** Phase 5 Announcements and notifications
+**Status:** Phase 6 Hardening and release: MVP feature-complete, awaiting staging deployment and product-owner acceptance
 **Product version:** 0.0.1
 **Languages:** Arabic-first, with right-to-left support
 **Clients:** Flutter mobile app and React administration dashboard
@@ -25,7 +25,7 @@ scripts/
 .github/workflows/
 ```
 
-Implemented so far: the API identity and access-control foundation (Phase 1) the mosque vertical slice (Phase 2) — mosque directory, follows, administration and staff membership — Ramadan khatmah (Phase 3) — seasons, khatmah plans and day-by-day schedules with juz references, shown with today highlighted in the mosque timezone — and competitions (Phase 4) — questions with server-side scoring, attempt limits, answers hidden until results are published, and a leaderboard — and announcements and notifications (Phase 5) — scheduled announcements visible only inside their publication window, device token registration, and queued FCM push to mosque followers that is sent once per person and never rolls back publication. Each phase spans the API, the admin dashboard and the mobile app. Remaining phases are planned in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). Setup for each app is in its README: [api](apps/api/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
+Implemented so far: the API identity and access-control foundation (Phase 1) the mosque vertical slice (Phase 2) — mosque directory, follows, administration and staff membership — Ramadan khatmah (Phase 3) — seasons, khatmah plans and day-by-day schedules with juz references, shown with today highlighted in the mosque timezone — and competitions (Phase 4) — questions with server-side scoring, attempt limits, answers hidden until results are published, and a leaderboard — and announcements and notifications (Phase 5) — scheduled announcements visible only inside their publication window, device token registration, and queued FCM push to mosque followers that is sent once per person and never rolls back publication. Each phase spans the API, the admin dashboard and the mobile app. Phase 6 hardened the platform for release. It added security headers, generic server errors, trusted proxies, data retention and a production configuration check. It also added database indexes with an N+1 query guard, and accessibility fixes covered by tests in both clients. For deployment it added container images, a staging stack, a smoke test, CI secret scanning and a release runbook. Deploying and operating the platform is described in [docs/12-RELEASE.md](docs/12-RELEASE.md); open product decisions and the sign-off are in [docs/13-ACCEPTANCE.md](docs/13-ACCEPTANCE.md). The phases are defined in [docs/11-AI-AGENT-EXECUTION.md](docs/11-AI-AGENT-EXECUTION.md). Setup for each app is in its README: [api](apps/api/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md). The API contract is [packages/api-contracts/openapi.yaml](packages/api-contracts/openapi.yaml).
 
 ## Product documentation
 
@@ -40,6 +40,8 @@ Implemented so far: the API identity and access-control foundation (Phase 1) the
 - [Qur'an text and font requirements](docs/09-QURAN-TEXT-AND-FONT.md)
 - [Testing and deployment](docs/10-TESTING-DEPLOYMENT.md)
 - [Implementation phases](docs/11-AI-AGENT-EXECUTION.md)
+- [Release runbook](docs/12-RELEASE.md)
+- [MVP acceptance and sign-off](docs/13-ACCEPTANCE.md)
 
 ## Architecture boundaries
 
