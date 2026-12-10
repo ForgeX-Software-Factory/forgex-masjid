@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../../core/api/types'
-import { ayahRangeLabel, emptyRow, groupByDay, itemsFromRows, juzLabel, nextDay, rowErrors, rowsFromItems, rowsFromProposal } from './scheduleModel'
+import { ayahCountLabel, ayahRangeLabel, ayahSpan, emptyRow, groupByDay, itemsFromRows, juzLabel, nextDay, rowErrors, rowsFromItems, rowsFromProposal } from './scheduleModel'
 
 const item = (overrides: Partial<ScheduleItem>): ScheduleItem => ({
   id: 'x',
@@ -104,5 +104,26 @@ describe('schedule model', () => {
       { day_number: 1, prayer_slot: 'fajr', display_order: 1, ayah_start: { surah: 1, ayah: 1 }, ayah_end: { surah: 2, ayah: 141 }, ayah_range: { start: { surah: 1, ayah: 1, surah_name: '' }, end: { surah: 2, ayah: 141, surah_name: '' }, ayah_count: 148 } },
     ])
     expect(rows[0]).toMatchObject({ day_number: '1', prayer_slot: 'fajr', from_surah: '1', from_ayah: '1', to_surah: '2', to_ayah: '141', juz_start: '' })
+  })
+
+  it('counts the ayahs between both ends across surahs', () => {
+    const surahs = [
+      { number: 1, name: 'الفاتحة', ayah_count: 7 },
+      { number: 2, name: 'البقرة', ayah_count: 286 },
+      { number: 3, name: 'آل عمران', ayah_count: 200 },
+    ]
+    const row = (from: [string, string], to: [string, string]) => ({ ...emptyRow(1), from_surah: from[0], from_ayah: from[1], to_surah: to[0], to_ayah: to[1] })
+    expect(ayahSpan(row(['1', '1'], ['2', '141']), surahs)).toEqual({ kind: 'count', count: 148 })
+    expect(ayahSpan(row(['2', '253'], ['3', '92']), surahs)).toEqual({ kind: 'count', count: 126 })
+    expect(ayahSpan(row(['2', '5'], ['2', '5']), surahs)).toEqual({ kind: 'count', count: 1 })
+    expect(ayahSpan(row(['3', '1'], ['2', '286']), surahs)).toEqual({ kind: 'backwards' })
+    expect(ayahSpan(row(['2', '1'], ['', '']), surahs)).toEqual({ kind: 'incomplete' })
+    expect(ayahSpan(row(['2', '1'], ['2', '9']), undefined)).toEqual({ kind: 'incomplete' })
+  })
+
+  it('uses the Arabic noun form that matches the count', () => {
+    expect([1, 2, 3, 10, 11, 99, 100, 103, 111].map(ayahCountLabel)).toEqual([
+      'آية واحدة', 'آيتان', '3 آيات', '10 آيات', '11 آية', '99 آية', '100 آية', '103 آيات', '111 آية',
+    ])
   })
 })

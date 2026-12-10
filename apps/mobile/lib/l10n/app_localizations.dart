@@ -442,7 +442,7 @@ abstract class AppLocalizations {
   /// No description provided for @khatmahAyahCount.
   ///
   /// In ar, this message translates to:
-  /// **'{count} آية'**
+  /// **'{count, plural, =1{آية واحدة} =2{آيتان} few{{count} آيات} other{{count} آية}}'**
   String khatmahAyahCount(int count);
 
   /// No description provided for @khatmahJuzRange.

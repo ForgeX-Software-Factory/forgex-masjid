@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forgex_masjid/l10n/app_localizations.dart';
 import 'package:forgex_masjid/core/network/api_exception.dart';
 import 'package:forgex_masjid/core/network/dio_factory.dart';
 import 'package:forgex_masjid/features/ramadan/data/ramadan_repository.dart';
@@ -96,6 +98,19 @@ void main() {
   });
 
   group('ayah ranges', () {
+    test('counts ayahs with the matching Arabic noun form', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
+      expect([1, 2, 3, 10, 11, 100, 103].map(l10n.khatmahAyahCount).toList(), [
+        'آية واحدة',
+        'آيتان',
+        '3 آيات',
+        '10 آيات',
+        '11 آية',
+        '100 آية',
+        '103 آيات',
+      ]);
+    });
+
     test('parses an ayah range and keeps juz-only rows working', () {
       final ranged = KhatmahItem.fromJson({
         'day_number': 1,

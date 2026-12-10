@@ -227,13 +227,25 @@ describe('Ramadan administration', () => {
     const from = (part: string) => screen.getByLabelText(`${ar.ramadan.ayahFrom} — ${part} — ${day2}`)
     const to = (part: string) => screen.getByLabelText(`${ar.ramadan.ayahTo} — ${part} — ${day2}`)
 
+    // The ayah list waits for a surah, then offers exactly that surah's ayahs.
+    expect(from(ar.ramadan.ayah)).toBeDisabled()
     await userEvent.selectOptions(from(ar.ramadan.surah), '2')
-    expect(from(ar.ramadan.ayah)).toHaveValue(1)
-    await userEvent.clear(from(ar.ramadan.ayah))
-    await userEvent.type(from(ar.ramadan.ayah), '142')
+    expect(from(ar.ramadan.ayah)).toBeEnabled()
+    expect(from(ar.ramadan.ayah)).toHaveValue('1')
+    expect(within(from(ar.ramadan.ayah)).getAllByRole('option')).toHaveLength(286)
+    await userEvent.selectOptions(from(ar.ramadan.ayah), '142')
     await userEvent.selectOptions(to(ar.ramadan.surah), '2')
-    expect(to(ar.ramadan.ayah)).toHaveValue(286)
-    expect(to(ar.ramadan.ayah)).toHaveAttribute('max', '286')
+    expect(to(ar.ramadan.ayah)).toHaveValue('286')
+
+    // The number of ayahs between the two ends updates as they change.
+    const count = screen.getByLabelText(`${ar.ramadan.ayahCount} — ${day2}`)
+    expect(count).toHaveTextContent('145 آية')
+    await userEvent.selectOptions(to(ar.ramadan.ayah), '100')
+    expect(screen.getByText(ar.ramadan.rangeBackwards)).toBeInTheDocument()
+    await userEvent.selectOptions(to(ar.ramadan.surah), '3')
+    expect(to(ar.ramadan.ayah)).toHaveValue('200')
+    expect(screen.getByLabelText(`${ar.ramadan.ayahCount} — ${day2}`)).toHaveTextContent('345 آية')
+    await userEvent.selectOptions(to(ar.ramadan.surah), '2')
     expect(within(to(ar.ramadan.surah)).getByRole('option', { name: '2. سُورَةُ البَقَرَةِ' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: ar.ramadan.saveSchedule }))
 
@@ -282,7 +294,7 @@ describe('Ramadan administration', () => {
     expect(await screen.findByText(ar.ramadan.distribution.proposed(2))).toBeInTheDocument()
     expect(calls.find((call) => call.path.endsWith('/distribution'))?.body).toEqual({ first_day: 1, days: 15, sessions: ['fajr', 'isha'], unit: 'hizb_quarter' })
     const row2 = `${ar.ramadan.dayN(1)} (#2)`
-    expect(screen.getByLabelText(`${ar.ramadan.ayahFrom} — ${ar.ramadan.ayah} — ${row2}`)).toHaveValue(142)
+    expect(screen.getByLabelText(`${ar.ramadan.ayahFrom} — ${ar.ramadan.ayah} — ${row2}`)).toHaveValue('142')
     expect(screen.getByText(ar.ramadan.unsaved)).toBeInTheDocument()
     expect(calls.some((call) => call.method === 'PUT')).toBe(false)
   })

@@ -199,7 +199,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String khatmahAyahCount(int count) {
-    return '$count آية';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count آية',
+      few: '$count آيات',
+      two: 'آيتان',
+      one: 'آية واحدة',
+    );
+    return '$_temp0';
   }
 
   @override

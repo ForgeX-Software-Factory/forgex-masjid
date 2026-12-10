@@ -1,7 +1,7 @@
 import { Button } from '../../components/Button'
 import type { PrayerSlot, Surah } from '../../core/api/types'
 import { ar } from '../../core/localization/ar'
-import { copyRow, emptyRow, nextDay, type ScheduleRow } from './scheduleModel'
+import { ayahCountLabel, ayahSpan, copyRow, emptyRow, nextDay, type ScheduleRow } from './scheduleModel'
 
 const prayers: PrayerSlot[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'other']
 
@@ -38,7 +38,7 @@ export function ScheduleEditor({ rows, surahs, dayCount, errors, readOnly, onCha
         <p className="text-sm text-slate-600">{ar.ramadan.emptySchedule}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[84rem] text-sm">
+          <table className="w-full min-w-[90rem] text-sm">
             <caption className="sr-only">{ar.ramadan.editSchedule}</caption>
             <thead className="bg-slate-100 text-slate-700">
               <tr>
@@ -46,6 +46,7 @@ export function ScheduleEditor({ rows, surahs, dayCount, errors, readOnly, onCha
                 <th scope="col" className="w-28 p-2 text-start">{ar.ramadan.prayer}</th>
                 <th scope="col" className="w-64 p-2 text-start">{ar.ramadan.ayahFrom}</th>
                 <th scope="col" className="w-64 p-2 text-start">{ar.ramadan.ayahTo}</th>
+                <th scope="col" className="w-24 p-2 text-start">{ar.ramadan.ayahCount}</th>
                 <th scope="col" className="w-20 p-2 text-start">{ar.ramadan.juzStart}</th>
                 <th scope="col" className="w-20 p-2 text-start">{ar.ramadan.juzEnd}</th>
                 <th scope="col" className="p-2 text-start">{ar.ramadan.reference}</th>
@@ -118,23 +119,63 @@ export function ScheduleEditor({ rows, surahs, dayCount, errors, readOnly, onCha
                                 </option>
                               ))}
                             </select>
-                            <input
-                              aria-label={label(`${heading} — ${ar.ramadan.ayah}`)}
-                              aria-invalid={rowError[errorKey] ? true : undefined}
-                              className={`${cell} w-16`}
-                              dir="ltr"
-                              type="number"
-                              min={1}
-                              max={max}
-                              inputMode="numeric"
-                              disabled={readOnly}
-                              value={row[ayahField]}
-                              onChange={(e) => update(index, ayahField, e.target.value)}
-                            />
+                            {surahs ? (
+                              // Once a surah is chosen, its ayahs are listed for selection.
+                              <select
+                                aria-label={label(`${heading} — ${ar.ramadan.ayah}`)}
+                                aria-invalid={rowError[errorKey] ? true : undefined}
+                                className={`${cell} w-20`}
+                                disabled={readOnly || max === undefined}
+                                title={max === undefined ? ar.ramadan.chooseSurahFirst : undefined}
+                                value={row[ayahField]}
+                                onChange={(e) => update(index, ayahField, e.target.value)}
+                              >
+                                {max === undefined ? (
+                                  <option value="">—</option>
+                                ) : (
+                                  <>
+                                    {row[ayahField] === '' && <option value="">—</option>}
+                                    {Array.from({ length: max }, (_, i) => (
+                                      <option key={i + 1} value={i + 1}>
+                                        {i + 1}
+                                      </option>
+                                    ))}
+                                  </>
+                                )}
+                              </select>
+                            ) : (
+                              // Surah list unavailable: fall back to typing the number.
+                              <input
+                                aria-label={label(`${heading} — ${ar.ramadan.ayah}`)}
+                                aria-invalid={rowError[errorKey] ? true : undefined}
+                                className={`${cell} w-20`}
+                                dir="ltr"
+                                type="number"
+                                min={1}
+                                inputMode="numeric"
+                                disabled={readOnly}
+                                value={row[ayahField]}
+                                onChange={(e) => update(index, ayahField, e.target.value)}
+                              />
+                            )}
                           </div>
                         </td>
                       )
                     })}
+                    <td className="p-2">
+                      {(() => {
+                        const span = ayahSpan(row, surahs)
+                        if (span.kind === 'incomplete') return <span className="text-slate-400">—</span>
+                        if (span.kind === 'backwards') {
+                          return <span className="text-xs font-medium text-red-700">{ar.ramadan.rangeBackwards}</span>
+                        }
+                        return (
+                          <output aria-label={label(ar.ramadan.ayahCount)} className="font-medium text-brand-700">
+                            {ayahCountLabel(span.count)}
+                          </output>
+                        )
+                      })()}
+                    </td>
                     {(['juz_start', 'juz_end'] as const).map((field) => (
                       <td key={field} className="p-2">
                         <input

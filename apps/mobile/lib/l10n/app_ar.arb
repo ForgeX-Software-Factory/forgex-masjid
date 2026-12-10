@@ -84,7 +84,7 @@
       "endAyah": { "type": "int" }
     }
   },
-  "khatmahAyahCount": "{count} آية",
+  "khatmahAyahCount": "{count, plural, =1{آية واحدة} =2{آيتان} few{{count} آيات} other{{count} آية}}",
   "@khatmahAyahCount": {
     "placeholders": { "count": { "type": "int" } }
   },

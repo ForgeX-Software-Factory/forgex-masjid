@@ -190,6 +190,9 @@ export const ar = {
     ayahTo: 'إلى',
     surah: 'السورة',
     ayah: 'الآية',
+    ayahCount: 'عدد الآيات',
+    chooseSurahFirst: 'اختر السورة أولًا',
+    rangeBackwards: 'النهاية قبل البداية',
     surahN: (n: number) => `سورة رقم ${n}`,
     ayahRangeHint: 'حدّد بداية القراءة ونهايتها بالسورة ورقم الآية. يُحسب الجزء تلقائيًا من نطاق الآيات، ويمكن ترك الآيات فارغة واستخدام الجزء فقط.',
     distribution: {

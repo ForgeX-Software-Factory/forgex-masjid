@@ -1,5 +1,5 @@
 import type { FieldErrors } from '../../core/api/ApiError'
-import type { AyahPoint, AyahRange, PrayerSlot, ProposedScheduleRow, ScheduleItem, ScheduleItemInput } from '../../core/api/types'
+import type { AyahPoint, AyahRange, PrayerSlot, ProposedScheduleRow, ScheduleItem, ScheduleItemInput, Surah } from '../../core/api/types'
 
 /** One editable row. Number fields stay strings while the user types. */
 export interface ScheduleRow {
@@ -158,6 +158,34 @@ export function ayahRangeLabel(range: AyahRange): string {
     return start.ayah === end.ayah ? `${start.surah_name}: الآية ${start.ayah}` : `${start.surah_name}: الآيات ${start.ayah}–${end.ayah}`
   }
   return `${start.surah_name} ${start.ayah} – ${end.surah_name} ${end.ayah}`
+}
+
+export type AyahSpan = { kind: 'incomplete' } | { kind: 'backwards' } | { kind: 'count'; count: number }
+
+/**
+ * Number of ayahs from the row's first ayah to its last, inclusive, in mushaf
+ * order. Needs both ends and the surah list; a range that ends before it
+ * starts is reported as backwards. The API checks the same rule on save.
+ */
+export function ayahSpan(row: ScheduleRow, surahs: Surah[] | undefined): AyahSpan {
+  if (!surahs || [row.from_surah, row.from_ayah, row.to_surah, row.to_ayah].some((value) => value.trim() === '')) {
+    return { kind: 'incomplete' }
+  }
+  const position = (surah: string, ayah: string) => {
+    const number = Number(surah)
+    const before = surahs.filter((item) => item.number < number).reduce((sum, item) => sum + item.ayah_count, 0)
+    return before + Number(ayah)
+  }
+  const count = position(row.to_surah, row.to_ayah) - position(row.from_surah, row.from_ayah) + 1
+  return count < 1 ? { kind: 'backwards' } : { kind: 'count', count }
+}
+
+/** Arabic count of ayahs with the correct noun form: آية واحدة، آيتان، 3 آيات، 11 آية. */
+export function ayahCountLabel(count: number): string {
+  if (count === 1) return 'آية واحدة'
+  if (count === 2) return 'آيتان'
+  const lastTwo = count % 100
+  return lastTwo >= 3 && lastTwo <= 10 ? `${count} آيات` : `${count} آية`
 }
 
 /** Next day to add when the user appends a row: the last row's day + 1, capped to the season. */
