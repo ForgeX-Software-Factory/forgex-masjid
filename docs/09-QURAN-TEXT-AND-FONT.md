@@ -49,7 +49,7 @@ Do not pair page-glyph fonts with ordinary Unicode text. If a glyph/page-based K
 - Avoid browser-generated fallback fonts for Qur'anic content.
 
 ## 6. Data model and display
-MVP schedule may display juz references only. If ayah/surah text is shown:
+Schedules may display juz references and ayah ranges given as surah name and ayah numbers (ADR-013), using the verified structure metadata recorded in [QURAN-METADATA-MANIFEST.md](QURAN-METADATA-MANIFEST.md); this displays no Qur'anic text. If ayah/surah text is shown:
 - Include surah number/name and ayah number from verified source.
 - Preserve Uthmani text exactly.
 - Store source identifiers and checksum/version.

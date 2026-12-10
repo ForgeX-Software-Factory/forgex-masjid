@@ -17,6 +17,8 @@ class KhatmahScheduleItem extends Model
         'display_order',
         'juz_start',
         'juz_end',
+        'ayah_start',
+        'ayah_end',
         'reading_reference',
         'notes',
     ];
@@ -28,6 +30,8 @@ class KhatmahScheduleItem extends Model
             'display_order' => 'integer',
             'juz_start' => 'integer',
             'juz_end' => 'integer',
+            'ayah_start' => 'integer',
+            'ayah_end' => 'integer',
             'schedule_date' => 'date:Y-m-d',
         ];
     }

@@ -5,10 +5,15 @@ namespace App\Modules\Ramadan\Presentation\Http\Controllers;
 use App\Models\KhatmahPlan;
 use App\Models\RamadanSeason;
 use App\Models\UserProfile;
+use App\Modules\Quran\Domain\AyahRange;
+use App\Modules\Quran\Domain\QuranStructure;
+use App\Modules\Quran\Presentation\Http\Resources\AyahRangeResource;
 use App\Modules\Ramadan\Application\CreateKhatmahPlan;
+use App\Modules\Ramadan\Application\ProposeAyahSchedule;
 use App\Modules\Ramadan\Application\PublishKhatmahPlan;
 use App\Modules\Ramadan\Application\ReplaceKhatmahSchedule;
 use App\Modules\Ramadan\Application\UpdateKhatmahPlan;
+use App\Modules\Ramadan\Presentation\Http\Requests\AyahDistributionRequest;
 use App\Modules\Ramadan\Presentation\Http\Requests\KhatmahPlanRequest;
 use App\Modules\Ramadan\Presentation\Http\Requests\ReplaceScheduleRequest;
 use App\Modules\Ramadan\Presentation\Http\Resources\AdminKhatmahPlanResource;
@@ -43,6 +48,19 @@ class AdminKhatmahPlanController
         ReplaceKhatmahSchedule $replaceSchedule,
     ): AdminKhatmahPlanResource {
         return $this->resource($replaceSchedule->handle($this->user($request), $plan, $request->items()));
+    }
+
+    /** Proposes balanced ayah-range rows for review; nothing is saved. */
+    public function proposeDistribution(AyahDistributionRequest $request, KhatmahPlan $plan, ProposeAyahSchedule $proposer, QuranStructure $quran): JsonResponse
+    {
+        $rows = $proposer->propose($request->firstDay(), (int) $request->input('days'), array_values($request->input('sessions')), $request->unit());
+
+        return response()->json(['data' => array_map(static fn (array $row): array => $row + [
+            'ayah_range' => AyahRangeResource::make(new AyahRange(
+                $quran->globalPosition($row['ayah_start']['surah'], $row['ayah_start']['ayah']),
+                $quran->globalPosition($row['ayah_end']['surah'], $row['ayah_end']['ayah']),
+            )),
+        ], $rows)]);
     }
 
     public function publish(Request $request, KhatmahPlan $plan, PublishKhatmahPlan $publisher): AdminKhatmahPlanResource

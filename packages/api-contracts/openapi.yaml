@@ -467,6 +467,58 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "503":
           $ref: "#/components/responses/AuthUnavailable"
+  /quran/surahs:
+    get:
+      operationId: listQuranSurahs
+      summary: List the 114 surahs with their ayah counts (no ayah text)
+      description: |
+        Structure metadata for choosing ayah ranges, from the vendored source
+        recorded in docs/QURAN-METADATA-MANIFEST.md. Cacheable for a day.
+      security: []
+      tags:
+        - Ramadan
+      responses:
+        "200":
+          description: Surahs in mushaf order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    minItems: 114
+                    maxItems: 114
+                    items:
+                      type: object
+                      required:
+                        - number
+                        - name
+                        - ayah_count
+                      properties:
+                        number:
+                          type: integer
+                          minimum: 1
+                          maximum: 114
+                        name:
+                          type: string
+                          description: Arabic surah name exactly as published by the source.
+                        ayah_count:
+                          type: integer
+                          minimum: 3
+                  meta:
+                    type: object
+                    required:
+                      - total_ayahs
+                    properties:
+                      total_ayahs:
+                        type: integer
+                        const: 6236
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /mosques/{slug}/ramadan-seasons:
     get:
       operationId: listPublicRamadanSeasons
@@ -765,9 +817,10 @@ paths:
       operationId: replaceKhatmahSchedule
       summary: Replace a draft plan's whole schedule atomically
       description: |
-        Any number of rows per day; each row needs a juz range or a reading
-        reference. schedule_date is derived from day_number and the season
-        start date. Rows without display_order take the next free position in
+        Any number of rows per day; each row needs an ayah range, a juz range
+        or a reading reference. When a row has an ayah range (ADR-013) its juz
+        range is derived from it and any sent juz values are ignored.
+        schedule_date is derived from day_number and the season start date. Rows without display_order take the next free position in
         their day. Published plans must be unpublished first.
       tags:
         - Ramadan administration
@@ -792,6 +845,95 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminKhatmahPlanEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/khatmah-plans/{planId}/schedule/distribution:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    post:
+      operationId: proposeKhatmahDistribution
+      summary: Propose a balanced ayah-range schedule (nothing is saved)
+      description: |
+        Splits the whole Qur'an into days x sessions consecutive portions of
+        about equal length whose boundaries fall at the start of a mushaf page
+        or quarter-hizb. The rows can be edited and then saved with
+        PUT /admin/khatmah-plans/{planId}/schedule.
+      tags:
+        - Ramadan administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - days
+                - sessions
+              properties:
+                first_day:
+                  type: integer
+                  minimum: 1
+                  default: 1
+                days:
+                  type: integer
+                  minimum: 1
+                  description: first_day + days - 1 must not pass the season's last day.
+                sessions:
+                  type: array
+                  minItems: 1
+                  maxItems: 6
+                  uniqueItems: true
+                  description: Prayer slots read each day, in order.
+                  items:
+                    $ref: "#/components/schemas/PrayerSlot"
+                unit:
+                  type: string
+                  enum:
+                    - page
+                    - hizb_quarter
+                  default: page
+      responses:
+        "200":
+          description: Proposed rows in reading order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - day_number
+                        - prayer_slot
+                        - display_order
+                        - ayah_start
+                        - ayah_end
+                        - ayah_range
+                      properties:
+                        day_number:
+                          type: integer
+                        prayer_slot:
+                          $ref: "#/components/schemas/PrayerSlot"
+                        display_order:
+                          type: integer
+                        ayah_start:
+                          $ref: "#/components/schemas/AyahPoint"
+                        ayah_end:
+                          $ref: "#/components/schemas/AyahPoint"
+                        ayah_range:
+                          $ref: "#/components/schemas/AyahRange"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -2266,6 +2408,76 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ScheduleItem"
+        coverage:
+          $ref: "#/components/schemas/AyahCoverage"
+    AyahPoint:
+      type: object
+      additionalProperties: false
+      required:
+        - surah
+        - ayah
+      properties:
+        surah:
+          type: integer
+          minimum: 1
+          maximum: 114
+        ayah:
+          type: integer
+          minimum: 1
+          description: Must exist in the surah.
+    AyahPointNamed:
+      allOf:
+        - $ref: "#/components/schemas/AyahPoint"
+        - type: object
+          required:
+            - surah_name
+          properties:
+            surah_name:
+              type: string
+    AyahRange:
+      type: object
+      description: An inclusive range of ayahs in mushaf order. Never contains ayah text.
+      required:
+        - start
+        - end
+        - ayah_count
+      properties:
+        start:
+          $ref: "#/components/schemas/AyahPointNamed"
+        end:
+          $ref: "#/components/schemas/AyahPointNamed"
+        ayah_count:
+          type: integer
+          minimum: 1
+    AyahCoverage:
+      type: object
+      description: |
+        How the plan's ayah-range rows cover the Qur'an. Complete means every
+        ayah is read exactly once. gaps and overlaps list at most 10 ranges each.
+      required:
+        - total_ayahs
+        - covered_ayahs
+        - is_complete
+        - gaps
+        - overlaps
+      properties:
+        total_ayahs:
+          type: integer
+          const: 6236
+        covered_ayahs:
+          type: integer
+        is_complete:
+          type: boolean
+        gaps:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AyahRange"
+        overlaps:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AyahRange"
     AdminKhatmahPlanEnvelope:
       type: object
       required:
@@ -2273,7 +2485,7 @@ components:
       properties:
         data:
           $ref: "#/components/schemas/AdminKhatmahPlan"
-    ScheduleItemInput:
+    ScheduleItemFields:
       type: object
       required:
         - day_number
@@ -2303,15 +2515,34 @@ components:
         notes:
           type: [string, "null"]
           maxLength: 500
+    ScheduleItemInput:
+      allOf:
+        - $ref: "#/components/schemas/ScheduleItemFields"
+        - type: object
+          description: ayah_start and ayah_end are sent together or not at all, and the range must run forward.
+          properties:
+            ayah_start:
+              oneOf:
+                - $ref: "#/components/schemas/AyahPoint"
+                - type: "null"
+            ayah_end:
+              oneOf:
+                - $ref: "#/components/schemas/AyahPoint"
+                - type: "null"
     ScheduleItem:
       allOf:
-        - $ref: "#/components/schemas/ScheduleItemInput"
+        - $ref: "#/components/schemas/ScheduleItemFields"
         - type: object
           required:
             - id
             - schedule_date
             - display_order
+            - ayah_range
           properties:
+            ayah_range:
+              oneOf:
+                - $ref: "#/components/schemas/AyahRange"
+                - type: "null"
             id:
               type: string
               format: uuid
