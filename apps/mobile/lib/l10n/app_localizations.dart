@@ -421,6 +421,30 @@ abstract class AppLocalizations {
   /// **'الجزء {juz}'**
   String khatmahJuz(int juz);
 
+  /// No description provided for @khatmahAyahs.
+  ///
+  /// In ar, this message translates to:
+  /// **'{surah}: الآيات {start}–{end}'**
+  String khatmahAyahs(String surah, int start, int end);
+
+  /// No description provided for @khatmahAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'{surah}: الآية {ayah}'**
+  String khatmahAyah(String surah, int ayah);
+
+  /// No description provided for @khatmahAyahsAcross.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {startSurah} {startAyah} إلى {endSurah} {endAyah}'**
+  String khatmahAyahsAcross(String startSurah, int startAyah, String endSurah, int endAyah);
+
+  /// No description provided for @khatmahAyahCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} آية'**
+  String khatmahAyahCount(int count);
+
   /// No description provided for @khatmahJuzRange.
   ///
   /// In ar, this message translates to:

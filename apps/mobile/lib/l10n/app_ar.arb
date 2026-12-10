@@ -67,6 +67,27 @@
   "@khatmahJuz": {
     "placeholders": { "juz": { "type": "int" } }
   },
+  "khatmahAyahs": "{surah}: الآيات {start}–{end}",
+  "@khatmahAyahs": {
+    "placeholders": { "surah": { "type": "String" }, "start": { "type": "int" }, "end": { "type": "int" } }
+  },
+  "khatmahAyah": "{surah}: الآية {ayah}",
+  "@khatmahAyah": {
+    "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "int" } }
+  },
+  "khatmahAyahsAcross": "من {startSurah} {startAyah} إلى {endSurah} {endAyah}",
+  "@khatmahAyahsAcross": {
+    "placeholders": {
+      "startSurah": { "type": "String" },
+      "startAyah": { "type": "int" },
+      "endSurah": { "type": "String" },
+      "endAyah": { "type": "int" }
+    }
+  },
+  "khatmahAyahCount": "{count} آية",
+  "@khatmahAyahCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "khatmahJuzRange": "الأجزاء {start}–{end}",
   "@khatmahJuzRange": {
     "placeholders": { "start": { "type": "int" }, "end": { "type": "int" } }

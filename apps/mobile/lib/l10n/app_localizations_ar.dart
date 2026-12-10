@@ -183,6 +183,26 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String khatmahAyahs(String surah, int start, int end) {
+    return '$surah: الآيات $start–$end';
+  }
+
+  @override
+  String khatmahAyah(String surah, int ayah) {
+    return '$surah: الآية $ayah';
+  }
+
+  @override
+  String khatmahAyahsAcross(String startSurah, int startAyah, String endSurah, int endAyah) {
+    return 'من $startSurah $startAyah إلى $endSurah $endAyah';
+  }
+
+  @override
+  String khatmahAyahCount(int count) {
+    return '$count آية';
+  }
+
+  @override
   String khatmahJuzRange(int start, int end) {
     return 'الأجزاء $start–$end';
   }

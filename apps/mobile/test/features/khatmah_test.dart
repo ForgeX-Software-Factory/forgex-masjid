@@ -95,6 +95,30 @@ void main() {
     });
   });
 
+  group('ayah ranges', () {
+    test('parses an ayah range and keeps juz-only rows working', () {
+      final ranged = KhatmahItem.fromJson({
+        'day_number': 1,
+        'display_order': 0,
+        'juz_start': 1,
+        'juz_end': 1,
+        'ayah_range': {
+          'start': {'surah': 1, 'ayah': 1, 'surah_name': 'سُورَةُ ٱلْفَاتِحَةِ'},
+          'end': {'surah': 2, 'ayah': 141, 'surah_name': 'سُورَةُ البَقَرَةِ'},
+          'ayah_count': 148,
+        },
+      });
+      expect(ranged.ayahRange!.start.surahName, 'سُورَةُ ٱلْفَاتِحَةِ');
+      expect(ranged.ayahRange!.end.ayah, 141);
+      expect(ranged.ayahRange!.ayahCount, 148);
+      expect(ranged.ayahRange!.withinOneSurah, isFalse);
+
+      final juzOnly = KhatmahItem.fromJson({'day_number': 2, 'juz_start': 2, 'juz_end': 2, 'ayah_range': null});
+      expect(juzOnly.ayahRange, isNull);
+      expect(juzOnly.juzStart, 2);
+    });
+  });
+
   group('domain', () {
     test('groups items by day in display order', () {
       final khatmah = Khatmah(

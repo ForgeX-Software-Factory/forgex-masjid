@@ -65,6 +65,46 @@ void main() {
     expect(ramadan.calls, ['seasons:mosque-1', 'khatmah:mosque-1:s1']);
   });
 
+  testWidgets('shows exact ayah ranges by surah name and ayah number', (tester) async {
+    final season = testSeason('s1', todayDay: 1);
+    final khatmah = Khatmah(
+      season: season,
+      planName: 'ختمة بالآيات',
+      items: const [
+        KhatmahItem(
+          dayNumber: 1,
+          displayOrder: 1,
+          prayerSlot: 'fajr',
+          juzStart: 2,
+          juzEnd: 2,
+          ayahRange: AyahRange(
+            start: AyahPoint(surah: 2, ayah: 142, surahName: 'سُورَةُ البَقَرَةِ'),
+            end: AyahPoint(surah: 2, ayah: 252, surahName: 'سُورَةُ البَقَرَةِ'),
+            ayahCount: 111,
+          ),
+        ),
+        KhatmahItem(
+          dayNumber: 2,
+          displayOrder: 1,
+          prayerSlot: 'isha',
+          juzStart: 3,
+          juzEnd: 4,
+          ayahRange: AyahRange(
+            start: AyahPoint(surah: 2, ayah: 253, surahName: 'سُورَةُ البَقَرَةِ'),
+            end: AyahPoint(surah: 3, ayah: 92, surahName: 'سُورَةُ آلِ عِمۡرَانَ'),
+            ayahCount: 126,
+          ),
+        ),
+      ],
+    );
+    await _pump(tester, FakeRamadanRepository(seasons: [season], plans: {'s1': khatmah}));
+
+    expect(find.text('سُورَةُ البَقَرَةِ: الآيات 142–252 (111 آية)'), findsNWidgets(2));
+    expect(find.text('الفجر · الجزء 2'), findsNWidgets(2));
+    await tester.scrollUntilVisible(find.text('من سُورَةُ البَقَرَةِ 253 إلى سُورَةُ آلِ عِمۡرَانَ 92 (126 آية)'), 200);
+    expect(find.text('العشاء · الأجزاء 3–4'), findsOneWidget);
+  });
+
   testWidgets('switches to an archived season shown as read-only history', (tester) async {
     final current = testSeason('s2', label: 'رمضان 1448');
     final past = testSeason('s1', status: 'archived', label: 'رمضان 1447');
