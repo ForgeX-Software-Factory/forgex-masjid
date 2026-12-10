@@ -156,5 +156,5 @@ From [10-TESTING-DEPLOYMENT.md](10-TESTING-DEPLOYMENT.md) §6:
 | Monitoring and error reporting configured | Pending decision (§8). |
 | Privacy policy and terms ready | Pending product owner. |
 | Mosque content approved | Pending product owner, per mosque. |
-| Qur'an font/text gate passed if Quran text is displayed | Not applicable to this release: no Qur'anic text is displayed, only juz number references. The gate stays closed until the font and text source decision in doc 09. |
+| Qur'an font/text gate passed if Quran text is displayed | **Blocked; keep `QURAN_TEXT_ENABLED=false`.** The text source is recorded (Tanzil Uthmani 1.1, manifest §2). The approved KFGQPC font file and its terms are still needed from the product owner, followed by reviewer approval of the doc 09 §7 comparison set on Android, iOS and the admin preview. Without the flag, only surah names, ayah numbers, revelation type and juz are shown. |
 | Rollback procedure documented | Yes (§6). |

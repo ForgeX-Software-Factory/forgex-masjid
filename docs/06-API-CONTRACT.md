@@ -16,7 +16,8 @@ Format: JSON UTF-8. Dates/times ISO-8601. Paginated lists use `{data,meta,links}
 - `GET /mosques?search=&city=&page=` — active public directory.
 - `GET /mosques/{slug}` — public mosque profile.
 - `GET /mosques/{slug}/ramadan-seasons` — published and archived (historical) seasons; drafts are never listed.
-- `GET /mosques/{slug}/ramadan-seasons/{seasonId}/khatmah` — the season's single published plan and schedule, with `season.today` computed in the season timezone.
+- `GET /mosques/{slug}/ramadan-seasons/{seasonId}/khatmah` — the season's single published plan and schedule, with `season.today` computed in the season timezone. Rows include `ayah_range` when set: surah names, ayah numbers and revelation type (`meccan`/`medinan`) for both ends, plus the verbatim text of the opening and closing ayahs only when the server enables `QURAN_TEXT_ENABLED` (doc 09, ADR-013).
+- `GET /quran/surahs` — the 114 surahs with Arabic names and ayah counts, for choosing ranges.
 - `GET /mosques/{slug}/announcements` — published announcements inside their publication window, newest first.
 - `GET /announcements/{announcementId}` — one currently visible announcement with its mosque (`id`, `slug`, `name`); used by notification deep links. Anything else is 404.
 - `GET /mosques/{slug}/competitions` — scheduled, open, closed and results-published competitions; no questions or answers.
@@ -48,7 +49,8 @@ All require a valid Supabase JWT and mosque-scoped permission.
 - `POST /admin/seasons/{seasonId}/khatmah-plans`
 - `GET /admin/khatmah-plans/{planId}` — plan with season and schedule (used for the admin preview).
 - `PATCH /admin/khatmah-plans/{planId}` — name and description.
-- `PUT /admin/khatmah-plans/{planId}/schedule` — replaces the whole schedule of a draft plan.
+- `PUT /admin/khatmah-plans/{planId}/schedule` — replaces the whole schedule of a draft plan. Rows may carry an exact ayah range (`ayah_start`/`ayah_end` as `{surah, ayah}`, ADR-013); the plan response includes `coverage` of the whole Qur'an.
+- `POST /admin/khatmah-plans/{planId}/schedule/distribution` — proposes a balanced ayah-range schedule over chosen days and sessions; nothing is saved.
 - `POST /admin/khatmah-plans/{planId}/publish`
 - `POST /admin/khatmah-plans/{planId}/unpublish` — returns the plan to draft for editing.
 - `GET|POST /admin/mosques/{mosqueId}/competitions` — list and create (draft).

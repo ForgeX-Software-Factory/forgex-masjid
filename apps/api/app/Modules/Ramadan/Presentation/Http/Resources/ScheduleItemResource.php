@@ -3,6 +3,8 @@
 namespace App\Modules\Ramadan\Presentation\Http\Resources;
 
 use App\Models\KhatmahScheduleItem;
+use App\Modules\Quran\Domain\AyahRange;
+use App\Modules\Quran\Presentation\Http\Resources\AyahRangeResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,6 +26,9 @@ class ScheduleItemResource extends JsonResource
             'display_order' => $this->display_order,
             'juz_start' => $this->juz_start,
             'juz_end' => $this->juz_end,
+            'ayah_range' => $this->ayah_start === null
+                ? null
+                : AyahRangeResource::make(new AyahRange($this->ayah_start, $this->ayah_end), withText: true),
             'reading_reference' => $this->reading_reference,
             'notes' => $this->notes,
         ];

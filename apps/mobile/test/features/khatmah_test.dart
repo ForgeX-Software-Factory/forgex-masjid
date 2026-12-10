@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forgex_masjid/l10n/app_localizations.dart';
 import 'package:forgex_masjid/core/network/api_exception.dart';
 import 'package:forgex_masjid/core/network/dio_factory.dart';
 import 'package:forgex_masjid/features/ramadan/data/ramadan_repository.dart';
@@ -92,6 +94,54 @@ void main() {
         repository.khatmah('al-noor', 's1'),
         throwsA(isA<ApiException>().having((e) => e.isNotFound, 'isNotFound', isTrue)),
       );
+    });
+  });
+
+  group('ayah ranges', () {
+    test('counts ayahs with the matching Arabic noun form', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
+      expect([1, 2, 3, 10, 11, 100, 103].map(l10n.khatmahAyahCount).toList(), [
+        'آية واحدة',
+        'آيتان',
+        '3 آيات',
+        '10 آيات',
+        '11 آية',
+        '100 آية',
+        '103 آيات',
+      ]);
+    });
+
+    test('parses an ayah range and keeps juz-only rows working', () {
+      final ranged = KhatmahItem.fromJson({
+        'day_number': 1,
+        'display_order': 0,
+        'juz_start': 1,
+        'juz_end': 1,
+        'ayah_range': {
+          'start': {'surah': 1, 'ayah': 1, 'surah_name': 'سُورَةُ ٱلْفَاتِحَةِ', 'revelation': 'meccan'},
+          'end': {
+            'surah': 2,
+            'ayah': 141,
+            'surah_name': 'سُورَةُ البَقَرَةِ',
+            'revelation': 'medinan',
+            'text': 'PLACEHOLDER',
+          },
+          'ayah_count': 148,
+        },
+      });
+      expect(ranged.ayahRange!.start.surahName, 'سُورَةُ ٱلْفَاتِحَةِ');
+      expect(ranged.ayahRange!.end.ayah, 141);
+      expect(ranged.ayahRange!.ayahCount, 148);
+      expect(ranged.ayahRange!.withinOneSurah, isFalse);
+      expect(ranged.ayahRange!.start.revelation, Revelation.meccan);
+      expect(ranged.ayahRange!.end.revelation, Revelation.medinan);
+      expect(ranged.ayahRange!.start.text, isNull);
+      expect(ranged.ayahRange!.end.text, 'PLACEHOLDER');
+      expect(ranged.ayahRange!.hasText, isTrue);
+
+      final juzOnly = KhatmahItem.fromJson({'day_number': 2, 'juz_start': 2, 'juz_end': 2, 'ayah_range': null});
+      expect(juzOnly.ayahRange, isNull);
+      expect(juzOnly.juzStart, 2);
     });
   });
 

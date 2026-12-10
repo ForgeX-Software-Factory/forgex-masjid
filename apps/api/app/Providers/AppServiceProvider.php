@@ -7,8 +7,11 @@ use App\Modules\AccessControl\Presentation\Policies\MosquePolicy;
 use App\Modules\Notifications\Application\PushGateway;
 use App\Modules\Notifications\Infrastructure\DisabledPushGateway;
 use App\Modules\Notifications\Infrastructure\FcmPushGateway;
+use App\Modules\Quran\Domain\QuranStructure;
+use App\Modules\Quran\Domain\QuranText;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -30,6 +33,15 @@ class AppServiceProvider extends ServiceProvider
 
             return $gateway->isConfigured() ? $gateway : new DisabledPushGateway;
         });
+
+        // Vendored, read-only Qur'an structure (docs/QURAN-METADATA-MANIFEST.md).
+        $this->app->singleton(QuranStructure::class, fn (): QuranStructure => QuranStructure::fromFile(resource_path('quran/structure.json')));
+        $this->app->singleton(QuranText::class, fn ($app): QuranText => new QuranText(
+            (string) config('quran.text.path'),
+            (string) config('quran.text.sha256'),
+            $app->make(QuranStructure::class),
+            static fn (string $key, \Closure $loader): array => Cache::rememberForever($key, $loader),
+        ));
     }
 
     /**

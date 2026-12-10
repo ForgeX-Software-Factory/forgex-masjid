@@ -96,11 +96,12 @@ Index `(season_id,status)`.
 - `prayer_slot varchar(30) NULL` (fajr,dhuhr,asr,maghrib,isha,other)
 - `display_order smallint NOT NULL DEFAULT 0`
 - `juz_start smallint NULL`
-- `juz_end smallint NULL`
+- `juz_end smallint NULL` (derived from the ayah range when one is set)
+- `ayah_start smallint NULL`, `ayah_end smallint NULL` — global ayah positions 1..6236 in mushaf order (ADR-013)
 - `reading_reference text NULL`
 - `notes text NULL`
 - timestamps
-Check day_number > 0; if juz fields are present require 1<=start<=end<=30.
+Check day_number > 0; if juz fields are present require 1<=start<=end<=30; ayah fields are both null or 1<=ayah_start<=ayah_end<=6236.
 Unique `(plan_id,day_number,display_order)`.
 Do not encode a fixed “one juz per prayer” assumption.
 

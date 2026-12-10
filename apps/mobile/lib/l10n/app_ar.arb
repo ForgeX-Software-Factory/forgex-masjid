@@ -67,10 +67,46 @@
   "@khatmahJuz": {
     "placeholders": { "juz": { "type": "int" } }
   },
+  "khatmahAyahs": "{surah}: الآيات {start}–{end}",
+  "@khatmahAyahs": {
+    "placeholders": { "surah": { "type": "String" }, "start": { "type": "int" }, "end": { "type": "int" } }
+  },
+  "khatmahAyah": "{surah}: الآية {ayah}",
+  "@khatmahAyah": {
+    "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "int" } }
+  },
+  "khatmahAyahsAcross": "من {startSurah} {startAyah} إلى {endSurah} {endAyah}",
+  "@khatmahAyahsAcross": {
+    "placeholders": {
+      "startSurah": { "type": "String" },
+      "startAyah": { "type": "int" },
+      "endSurah": { "type": "String" },
+      "endAyah": { "type": "int" }
+    }
+  },
+  "khatmahAyahCount": "{count, plural, =1{آية واحدة} =2{آيتان} few{{count} آيات} other{{count} آية}}",
+  "@khatmahAyahCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "khatmahJuzRange": "الأجزاء {start}–{end}",
   "@khatmahJuzRange": {
     "placeholders": { "start": { "type": "int" }, "end": { "type": "int" } }
   },
+  "khatmahShowDetails": "عرض تفاصيل القراءة",
+  "khatmahDetailsTitle": "تفاصيل القراءة",
+  "khatmahStartLabel": "بداية القراءة",
+  "khatmahEndLabel": "نهاية القراءة",
+  "khatmahAyahNumber": "الآية {ayah}",
+  "@khatmahAyahNumber": {
+    "placeholders": { "ayah": { "type": "int" } }
+  },
+  "khatmahRevelationMeccan": "سورة مكية",
+  "khatmahRevelationMedinan": "سورة مدنية",
+  "khatmahReferenceLabel": "المرجع",
+  "khatmahNotesLabel": "ملاحظات",
+  "khatmahNoNotes": "لا توجد ملاحظات.",
+  "khatmahTextSource": "نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.",
+  "khatmahClose": "إغلاق",
   "prayerFajr": "الفجر",
   "prayerDhuhr": "الظهر",
   "prayerAsr": "العصر",

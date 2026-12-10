@@ -12,6 +12,7 @@ use App\Modules\Identity\Presentation\Http\Controllers\MeController;
 use App\Modules\Mosques\Presentation\Http\Controllers\AdminMosqueController;
 use App\Modules\Mosques\Presentation\Http\Controllers\PublicMosqueController;
 use App\Modules\Notifications\Presentation\Http\Controllers\DeviceTokenController;
+use App\Modules\Quran\Presentation\Http\Controllers\QuranController;
 use App\Modules\Ramadan\Presentation\Http\Controllers\AdminKhatmahPlanController;
 use App\Modules\Ramadan\Presentation\Http\Controllers\AdminSeasonController;
 use App\Modules\Ramadan\Presentation\Http\Controllers\PublicRamadanController;
@@ -21,6 +22,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/mosques', [PublicMosqueController::class, 'index']);
 Route::get('/mosques/{slug}', [PublicMosqueController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+
+// Qur'an structure (surah names and ayah counts) for choosing ayah ranges; no ayah text.
+Route::get('/quran/surahs', [QuranController::class, 'surahs']);
 
 // Published Ramadan schedules (archived seasons stay readable as history).
 Route::get('/mosques/{slug}/ramadan-seasons', [PublicRamadanController::class, 'seasons'])
@@ -81,6 +85,7 @@ Route::middleware('supabase.auth')->group(function (): void {
         Route::get('/khatmah-plans/{plan}', [AdminKhatmahPlanController::class, 'show'])->whereUuid('plan');
         Route::patch('/khatmah-plans/{plan}', [AdminKhatmahPlanController::class, 'update'])->whereUuid('plan');
         Route::put('/khatmah-plans/{plan}/schedule', [AdminKhatmahPlanController::class, 'replaceSchedule'])->whereUuid('plan');
+        Route::post('/khatmah-plans/{plan}/schedule/distribution', [AdminKhatmahPlanController::class, 'proposeDistribution'])->whereUuid('plan');
         Route::post('/khatmah-plans/{plan}/publish', [AdminKhatmahPlanController::class, 'publish'])->whereUuid('plan');
         Route::post('/khatmah-plans/{plan}/unpublish', [AdminKhatmahPlanController::class, 'unpublish'])->whereUuid('plan');
 

@@ -47,3 +47,16 @@ A new Ramadan season never overwrites prior seasons. Published historical plans 
 ## ADR-012: Announcement windows and notification delivery
 **Status:** Accepted  
 Announcements store only `draft`, `published` and `archived`; `scheduled` and `expired` are derived from `publish_at`/`expires_at` in server time, like competition windows (ADR-011), so no job has to flip states. Follower notifications are sent once, when an announcement first becomes visible: the campaign is claimed with a conditional update on `notification_dispatched_at` and fanned out by queued jobs after the publication commits, so a queue or FCM failure never rolls back content (FR-08). Idempotency rests on a unique `(user_profile_id, campaign_key)` delivery row and a per-delivery claim with a timeout, so neither a re-run campaign nor two workers can notify a person twice; a scheduler sweep re-queues deliveries left by crashed workers. The API talks to FCM HTTP v1 with a service-account key stored outside the repository; when it is not configured, push is disabled and publishing still works. Announcement images are deferred until a storage decision is made.
+
+## ADR-013: Khatmah schedules by ayah range
+**Status:** Accepted
+
+Schedule rows may name an exact range from one ayah to another, not only whole juz.
+
+**Storage.** A range is stored as two global ayah positions, 1 to 6236 in mushaf order. Validity and ordering are therefore a simple database check. The API accepts and returns `(surah, ayah)` points with surah names. The juz range of such a row is derived from its ayahs, so juz-only clients keep working. Rows with only a juz range or a reading reference remain valid.
+
+**Reference data.** Positions, surah names, ayah counts and juz/page/quarter-hizb boundaries come from vendored, checksummed structure metadata taken from alquran.cloud ([QURAN-METADATA-MANIFEST.md](QURAN-METADATA-MANIFEST.md)). Nothing calls an external service at run time. Each range end also carries its surah's revelation type (Meccan or Medinan).
+
+**Opening and closing ayah text.** A schedule item's range may also carry the verbatim text of its first and last ayah. The text comes from the vendored Tanzil Uthmani XML (CC BY 3.0, recorded in the manifest), which the server checks against its pinned SHA-256 and the structure metadata. Only these two ayahs are sent: never the text in between, and never in proposals or coverage. Clients show the text unaltered and untruncated, with the Tanzil attribution. Serving the text is behind `QURAN_TEXT_ENABLED`, off by default, because the doc 09 gate applies. It must stay off in production until the approved font is bundled in both clients and a reviewer has approved the §7 comparison set.
+
+**Balanced proposals.** The server can propose a balanced split of the whole Qur'an over chosen days and sessions. Boundaries fall only at the start of a mushaf page or quarter-hizb, so every portion begins at a natural stopping point and lengths stay even. A proposal is not saved: staff review and adjust it, then save it as the schedule. The admin plan view reports coverage: ayahs read, gaps and overlaps. Staff can then see whether the plan reads the whole Qur'an exactly once. Coverage is reported but never enforced, because partial or repeated readings are legitimate plans.

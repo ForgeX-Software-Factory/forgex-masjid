@@ -102,6 +102,47 @@ export interface Season {
   today: { date: string; day_number: number | null }
 }
 
+/** A point in the mushaf: surah 1–114 and an ayah that exists in it. */
+export interface AyahPoint {
+  surah: number
+  ayah: number
+}
+
+export type Revelation = 'meccan' | 'medinan'
+
+/**
+ * One end of a range with the source surah name and revelation type. [text]
+ * is the verbatim Tanzil Uthmani ayah text, sent only on schedule items and
+ * only when the server enables it; it is displayed unaltered (docs/09).
+ */
+export interface AyahPointNamed extends AyahPoint {
+  surah_name: string
+  revelation: Revelation
+  text?: string
+}
+
+/** An inclusive ayah range in mushaf order (ADR-013). */
+export interface AyahRange {
+  start: AyahPointNamed
+  end: AyahPointNamed
+  ayah_count: number
+}
+
+export interface AyahCoverage {
+  total_ayahs: number
+  covered_ayahs: number
+  is_complete: boolean
+  gaps: AyahRange[]
+  overlaps: AyahRange[]
+}
+
+export interface Surah {
+  number: number
+  name: string
+  ayah_count: number
+  revelation: Revelation
+}
+
 export interface ScheduleItem {
   id: string
   day_number: number
@@ -110,6 +151,7 @@ export interface ScheduleItem {
   display_order: number
   juz_start: number | null
   juz_end: number | null
+  ayah_range: AyahRange | null
   reading_reference: string | null
   notes: string | null
 }
@@ -125,6 +167,7 @@ export interface KhatmahPlan {
   updated_at: string
   season?: Season
   items?: ScheduleItem[]
+  coverage?: AyahCoverage
 }
 
 export interface AdminSeason extends Season {
@@ -144,7 +187,27 @@ export interface SeasonInput {
   allow_overlap?: boolean
 }
 
-export type ScheduleItemInput = Omit<ScheduleItem, 'id' | 'schedule_date'>
+export type ScheduleItemInput = Omit<ScheduleItem, 'id' | 'schedule_date' | 'ayah_range'> & {
+  ayah_start: AyahPoint | null
+  ayah_end: AyahPoint | null
+}
+
+/** A proposed row from the balanced distribution; nothing is saved yet. */
+export interface ProposedScheduleRow {
+  day_number: number
+  prayer_slot: PrayerSlot
+  display_order: number
+  ayah_start: AyahPoint
+  ayah_end: AyahPoint
+  ayah_range: AyahRange
+}
+
+export interface DistributionInput {
+  first_day: number
+  days: number
+  sessions: PrayerSlot[]
+  unit: 'page' | 'hizb_quarter'
+}
 
 /** Stored statuses plus "open", which the API derives from the window in server time. */
 export type CompetitionStatus = 'draft' | 'scheduled' | 'open' | 'closed' | 'results_published' | 'archived'

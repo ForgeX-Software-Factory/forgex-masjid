@@ -421,11 +421,107 @@ abstract class AppLocalizations {
   /// **'الجزء {juz}'**
   String khatmahJuz(int juz);
 
+  /// No description provided for @khatmahAyahs.
+  ///
+  /// In ar, this message translates to:
+  /// **'{surah}: الآيات {start}–{end}'**
+  String khatmahAyahs(String surah, int start, int end);
+
+  /// No description provided for @khatmahAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'{surah}: الآية {ayah}'**
+  String khatmahAyah(String surah, int ayah);
+
+  /// No description provided for @khatmahAyahsAcross.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {startSurah} {startAyah} إلى {endSurah} {endAyah}'**
+  String khatmahAyahsAcross(String startSurah, int startAyah, String endSurah, int endAyah);
+
+  /// No description provided for @khatmahAyahCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{آية واحدة} =2{آيتان} few{{count} آيات} other{{count} آية}}'**
+  String khatmahAyahCount(int count);
+
   /// No description provided for @khatmahJuzRange.
   ///
   /// In ar, this message translates to:
   /// **'الأجزاء {start}–{end}'**
   String khatmahJuzRange(int start, int end);
+
+  /// No description provided for @khatmahShowDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض تفاصيل القراءة'**
+  String get khatmahShowDetails;
+
+  /// No description provided for @khatmahDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل القراءة'**
+  String get khatmahDetailsTitle;
+
+  /// No description provided for @khatmahStartLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'بداية القراءة'**
+  String get khatmahStartLabel;
+
+  /// No description provided for @khatmahEndLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'نهاية القراءة'**
+  String get khatmahEndLabel;
+
+  /// No description provided for @khatmahAyahNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآية {ayah}'**
+  String khatmahAyahNumber(int ayah);
+
+  /// No description provided for @khatmahRevelationMeccan.
+  ///
+  /// In ar, this message translates to:
+  /// **'سورة مكية'**
+  String get khatmahRevelationMeccan;
+
+  /// No description provided for @khatmahRevelationMedinan.
+  ///
+  /// In ar, this message translates to:
+  /// **'سورة مدنية'**
+  String get khatmahRevelationMedinan;
+
+  /// No description provided for @khatmahReferenceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرجع'**
+  String get khatmahReferenceLabel;
+
+  /// No description provided for @khatmahNotesLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات'**
+  String get khatmahNotesLabel;
+
+  /// No description provided for @khatmahNoNotes.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد ملاحظات.'**
+  String get khatmahNoNotes;
+
+  /// No description provided for @khatmahTextSource.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.'**
+  String get khatmahTextSource;
+
+  /// No description provided for @khatmahClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'إغلاق'**
+  String get khatmahClose;
 
   /// No description provided for @prayerFajr.
   ///

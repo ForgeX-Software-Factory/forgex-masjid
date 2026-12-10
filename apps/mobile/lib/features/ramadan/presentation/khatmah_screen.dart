@@ -5,10 +5,13 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/khatmah.dart';
+import 'khatmah_details_sheet.dart';
 import 'khatmah_providers.dart';
 
 /// Ramadan khatmah schedule of one mosque: season selector, today's reading
-/// and the full schedule. Shows juz references only, never Qur'anic text.
+/// and the full schedule. Rows show ayah ranges by surah name and ayah number;
+/// tapping a row opens its details, including the opening and closing ayah
+/// text when the server provides it (ADR-013).
 class KhatmahScreen extends ConsumerStatefulWidget {
   const KhatmahScreen({super.key, required this.slug});
 
@@ -264,13 +267,36 @@ class _ItemRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text([?prayer, ?juz].join(' · '), style: textTheme.bodyLarge),
-          if (item.readingReference != null) Text(item.readingReference!, style: textTheme.bodyMedium),
-          if (item.notes != null) Text(item.notes!, style: textTheme.bodySmall),
-        ],
+      child: Semantics(
+        button: true,
+        hint: l10n.khatmahShowDetails,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => showKhatmahItemDetails(context, item),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text([?prayer, ?juz].join(' · '), style: textTheme.bodyLarge),
+                      if (item.ayahRange != null)
+                        Text(
+                          '${ayahRangeLabel(l10n, item.ayahRange!)} (${l10n.khatmahAyahCount(item.ayahRange!.ayahCount)})',
+                          style: textTheme.bodyMedium,
+                        ),
+                      if (item.readingReference != null) Text(item.readingReference!, style: textTheme.bodyMedium),
+                      if (item.notes != null) Text(item.notes!, style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, semanticLabel: l10n.khatmahShowDetails),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -285,6 +311,18 @@ String? prayerLabel(AppLocalizations l10n, String? slot) => switch (slot) {
   'other' => l10n.prayerOther,
   _ => null,
 };
+
+/// "سُورَةُ البَقَرَةِ: الآيات 142–252", or both ends when the range crosses surahs.
+String ayahRangeLabel(AppLocalizations l10n, AyahRange range) {
+  final start = range.start;
+  final end = range.end;
+  if (!range.withinOneSurah) {
+    return l10n.khatmahAyahsAcross(start.surahName, start.ayah, end.surahName, end.ayah);
+  }
+  return start.ayah == end.ayah
+      ? l10n.khatmahAyah(start.surahName, start.ayah)
+      : l10n.khatmahAyahs(start.surahName, start.ayah, end.ayah);
+}
 
 String? juzLabel(AppLocalizations l10n, int? start, int? end) {
   if (start == null) return null;
