@@ -116,7 +116,18 @@ class HardeningTest extends TestCase
         $this->artisan('forgex:check-production')->assertFailed();
 
         $testConnection = config('database.default');
+        try {
+            $this->assertProductionConfigurationIsAccepted();
+        } finally {
+            // Restore the test database connection for teardown, even on failure.
+            config(['database.default' => $testConnection]);
+        }
+    }
+
+    private function assertProductionConfigurationIsAccepted(): void
+    {
         config([
+            'app.key' => 'base64:'.base64_encode(str_repeat('k', 32)),
             'app.debug' => false,
             'app.env' => 'production',
             'app.url' => 'https://api.masjid.example',
@@ -135,8 +146,5 @@ class HardeningTest extends TestCase
         config(['cors.allowed_origins' => ['*'], 'app.debug' => true]);
         $this->assertContains('APP_DEBUG must be false.', app(ProductionReadiness::class)->problems());
         $this->assertContains('CORS_ALLOWED_ORIGINS must contain explicit HTTPS origins only.', app(ProductionReadiness::class)->problems());
-
-        // Restore the test database connection for teardown.
-        config(['database.default' => $testConnection]);
     }
 }
