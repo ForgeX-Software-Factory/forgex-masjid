@@ -514,8 +514,20 @@ abstract class AppLocalizations {
   /// No description provided for @khatmahTextSource.
   ///
   /// In ar, this message translates to:
-  /// **'نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.'**
+  /// **'نص الآيات من مشروع تنزيل برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.'**
   String get khatmahTextSource;
+
+  /// No description provided for @khatmahTextSourceLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيارة موقع مشروع تنزيل tanzil.net'**
+  String get khatmahTextSourceLink;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر فتح الرابط.'**
+  String get linkOpenFailed;
 
   /// No description provided for @khatmahClose.
   ///

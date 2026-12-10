@@ -5,12 +5,18 @@ import 'package:forgex_masjid/app/app.dart';
 import 'package:forgex_masjid/app/app_config.dart';
 import 'package:forgex_masjid/app/providers.dart';
 import 'package:forgex_masjid/app/router.dart';
+import 'package:forgex_masjid/core/links/link_launcher.dart';
 import 'package:forgex_masjid/features/ramadan/domain/khatmah.dart';
 import 'package:forgex_masjid/features/ramadan/presentation/khatmah_details_sheet.dart';
 
 import '../support/fakes.dart';
 
-Future<void> _pump(WidgetTester tester, FakeRamadanRepository ramadan, {String? location}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  FakeRamadanRepository ramadan, {
+  String? location,
+  LinkLauncher? launcher,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
@@ -22,6 +28,7 @@ Future<void> _pump(WidgetTester tester, FakeRamadanRepository ramadan, {String? 
         mosqueRepositoryProvider.overrideWithValue(FakeMosqueRepository(mosques: [testMosque('1')])),
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         ramadanRepositoryProvider.overrideWithValue(ramadan),
+        linkLauncherProvider.overrideWithValue(launcher ?? (_) async => true),
       ],
       child: ForgeXMasjidApp(router: buildRouter(initialLocation: location ?? '/mosques/mosque-1/khatmah')),
     ),
@@ -141,7 +148,15 @@ void main() {
         ),
       ],
     );
-    await _pump(tester, FakeRamadanRepository(seasons: [season], plans: {'s1': khatmah}));
+    final opened = <Uri>[];
+    await _pump(
+      tester,
+      FakeRamadanRepository(seasons: [season], plans: {'s1': khatmah}),
+      launcher: (uri) async {
+        opened.add(uri);
+        return opened.length == 1;
+      },
+    );
 
     await tester.tap(find.text('العشاء · الأجزاء 3–4').first);
     await tester.pumpAndSettle();
@@ -170,7 +185,18 @@ void main() {
     );
     expect(inSheet('الحزب الخامس'), findsOneWidget);
     expect(inSheet('يُقرأ بعد صلاة العشاء مباشرة'), findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.textContaining('tanzil.net')), findsOneWidget);
+    final link = find.descendant(
+      of: sheet,
+      matching: find.widgetWithText(TextButton, 'زيارة موقع مشروع تنزيل tanzil.net'),
+    );
+    expect(link, findsOneWidget);
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(opened, [Uri.parse('https://tanzil.net')]);
+    // A failure to open the browser is reported, not swallowed.
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر فتح الرابط.'), findsOneWidget);
 
     await tester.tap(inSheet('إغلاق'));
     await tester.pumpAndSettle();

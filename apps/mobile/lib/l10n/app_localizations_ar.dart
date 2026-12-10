@@ -248,8 +248,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get khatmahNoNotes => 'لا توجد ملاحظات.';
 
   @override
-  String get khatmahTextSource =>
-      'نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.';
+  String get khatmahTextSource => 'نص الآيات من مشروع تنزيل برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.';
+
+  @override
+  String get khatmahTextSourceLink => 'زيارة موقع مشروع تنزيل tanzil.net';
+
+  @override
+  String get linkOpenFailed => 'تعذّر فتح الرابط.';
 
   @override
   String get khatmahClose => 'إغلاق';
