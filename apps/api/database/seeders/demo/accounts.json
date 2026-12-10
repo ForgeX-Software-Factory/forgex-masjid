@@ -1,0 +1,18 @@
+{
+  "_comment": "Local demo accounts only. Created in a LOCAL Supabase Auth by scripts/local/create-demo-users.mjs; never create these in a shared or production project.",
+  "accounts": [
+    { "key": "platform_admin", "email": "admin@masjid.local", "name": "مدير المنصة" },
+    { "key": "noor_admin", "email": "noor.admin@masjid.local", "name": "عبدالله المحمد" },
+    { "key": "noor_content", "email": "noor.content@masjid.local", "name": "إبراهيم الشهري" },
+    { "key": "rahma_admin", "email": "rahma.admin@masjid.local", "name": "سعد القحطاني" },
+    { "key": "taqwa_admin", "email": "taqwa.admin@masjid.local", "name": "ماجد الدوسري" },
+    { "key": "w1", "email": "ahmad@masjid.local", "name": "أحمد السالم" },
+    { "key": "w2", "email": "mohammed@masjid.local", "name": "محمد العمري" },
+    { "key": "w3", "email": "fatimah@masjid.local", "name": "فاطمة الزهراني" },
+    { "key": "w4", "email": "aisha@masjid.local", "name": "عائشة الغامدي" },
+    { "key": "w5", "email": "yousef@masjid.local", "name": "يوسف الحربي" },
+    { "key": "w6", "email": "maryam@masjid.local", "name": "مريم المالكي" },
+    { "key": "w7", "email": "omar@masjid.local", "name": "عمر الشمري" },
+    { "key": "w8", "email": "noura@masjid.local", "name": "نورة العنزي" }
+  ]
+}
