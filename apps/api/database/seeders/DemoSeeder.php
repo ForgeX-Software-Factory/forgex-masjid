@@ -15,6 +15,9 @@ use App\Models\QuestionOption;
 use App\Models\RamadanSeason;
 use App\Models\Role;
 use App\Models\UserProfile;
+use App\Modules\Quran\Domain\DivisionUnit;
+use App\Modules\Quran\Domain\QuranStructure;
+use App\Modules\Ramadan\Application\ProposeAyahSchedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -231,7 +234,7 @@ class DemoSeeder extends Seeder
 
         // A running program that includes today, so "today" is highlighted in the app.
         $running = $this->season($mosques['rahma'], 'برنامج الختمة الجماعية (تجريبي)', null, $this->now->copy()->setTimezone('Asia/Riyadh')->subDays(4)->toDateString(), 30, 'published');
-        $this->plan($running, 'ختمة في خمسة عشر يومًا', 'جزآن يوميًا: الأول بعد الفجر والثاني بعد العشاء.', $this->twoJuzPerDay(), 'published', $creator);
+        $this->plan($running, 'ختمة بالآيات في خمسة عشر يومًا', 'حصتان يوميًا بنطاقات آيات متوازنة حسب صفحات المصحف: الأولى بعد الفجر والثانية بعد العشاء.', $this->balancedAyahRanges(15, ['fajr', 'isha']), 'published', $creator);
         $this->plan($running, 'خطة القيام (مسودة)', 'مسودة لم تُنشر بعد.', array_slice($this->oneJuzPerNight(30), 0, 10), 'draft', $creator);
 
         // Draft season, visible to staff only.
@@ -253,7 +256,7 @@ class DemoSeeder extends Seeder
         ]);
     }
 
-    /** @param list<array{day: int, slot: string, juz: int, note: ?string}> $items */
+    /** @param list<array{day: int, slot: string, juz?: int, ayah_start?: int, ayah_end?: int, note: ?string}> $items */
     private function plan(RamadanSeason $season, string $name, ?string $description, array $items, string $status, string $creator): void
     {
         $plan = KhatmahPlan::query()->create([
@@ -275,9 +278,11 @@ class DemoSeeder extends Seeder
                 'schedule_date' => $start->copy()->addDays($item['day'] - 1)->toDateString(),
                 'prayer_slot' => $item['slot'],
                 'display_order' => $order[$item['day']],
-                'juz_start' => $item['juz'],
-                'juz_end' => $item['juz'],
-                'reading_reference' => 'الجزء '.$item['juz'],
+                'juz_start' => $item['juz'] ?? $item['juz_start'],
+                'juz_end' => $item['juz'] ?? $item['juz_end'],
+                'ayah_start' => $item['ayah_start'] ?? null,
+                'ayah_end' => $item['ayah_end'] ?? null,
+                'reading_reference' => isset($item['juz']) ? 'الجزء '.$item['juz'] : null,
                 'notes' => $item['note'],
             ]);
         }
@@ -299,16 +304,32 @@ class DemoSeeder extends Seeder
         ], range(1, $nights));
     }
 
-    /** @return list<array{day: int, slot: string, juz: int, note: ?string}> */
-    private function twoJuzPerDay(): array
+    /**
+     * Exact ayah ranges (ADR-013) balanced by mushaf page, as the admin's
+     * automatic distribution proposes them.
+     *
+     * @param  list<string>  $sessions
+     * @return list<array<string, mixed>>
+     */
+    private function balancedAyahRanges(int $days, array $sessions): array
     {
-        $items = [];
-        for ($day = 1; $day <= 15; $day++) {
-            $items[] = ['day' => $day, 'slot' => 'fajr', 'juz' => $day * 2 - 1, 'note' => $day === 1 ? 'تبدأ القراءة بعد صلاة الفجر.' : null];
-            $items[] = ['day' => $day, 'slot' => 'isha', 'juz' => $day * 2, 'note' => $day === 15 ? 'ختم القرآن الكريم ودعاء الختم.' : null];
-        }
+        $quran = app(QuranStructure::class);
+        $rows = app(ProposeAyahSchedule::class)->propose(1, $days, $sessions, DivisionUnit::Page);
 
-        return $items;
+        return array_map(function (array $row) use ($quran, $days): array {
+            $start = $quran->globalPosition($row['ayah_start']['surah'], $row['ayah_start']['ayah']);
+            $end = $quran->globalPosition($row['ayah_end']['surah'], $row['ayah_end']['ayah']);
+
+            return [
+                'day' => $row['day_number'],
+                'slot' => $row['prayer_slot'],
+                'ayah_start' => $start,
+                'ayah_end' => $end,
+                'juz_start' => $quran->divisionOf(DivisionUnit::Juz, $start),
+                'juz_end' => $quran->divisionOf(DivisionUnit::Juz, $end),
+                'note' => $row['day_number'] === $days && $row['prayer_slot'] === 'isha' ? 'ختم القرآن الكريم ودعاء الختم.' : null,
+            ];
+        }, $rows);
     }
 
     /** @param array<string, Mosque> $mosques */
@@ -508,7 +529,7 @@ class DemoSeeder extends Seeder
             ['noor', 'إفطار صائم', 'يسر المسجد دعوتكم للمشاركة في مشروع إفطار صائم طوال شهر رمضان.', 'published', $now->copy()->addDays(2), $now->copy()->addDays(40)],
             ['noor', 'صيانة دورات المياه', 'انتهت أعمال الصيانة، شكرًا لتعاونكم.', 'published', $now->copy()->subDays(20), $now->copy()->subDays(10)],
             ['noor', 'مسودة: برنامج الاعتكاف', 'تفاصيل برنامج الاعتكاف في العشر الأواخر ستُعلن لاحقًا.', 'draft', null, null],
-            ['rahma', 'برنامج الختمة الجماعية', 'انطلق برنامج الختمة الجماعية: جزآن يوميًا، الأول بعد الفجر والثاني بعد العشاء. تابعوا جدول اليوم في التطبيق.', 'published', $now->copy()->subDays(4), $now->copy()->addDays(11)],
+            ['rahma', 'برنامج الختمة الجماعية', 'انطلق برنامج الختمة الجماعية: حصتان يوميًا بنطاقات آيات محددة، الأولى بعد الفجر والثانية بعد العشاء. تابعوا جدول اليوم في التطبيق.', 'published', $now->copy()->subDays(4), $now->copy()->addDays(11)],
             ['rahma', 'مسابقة الأسرة الرمضانية', 'تبدأ مسابقة الأسرة بعد ثلاثة أيام، وفيها جوائز للأسر المشاركة.', 'published', $now->copy()->subHours(2), $now->copy()->addDays(10)],
             ['rahma', 'إعلان قديم مؤرشف', 'تم تغيير موعد الدرس.', 'archived', $now->copy()->subDays(30), null],
             ['taqwa', 'خطبة الجمعة', 'موضوع خطبة الجمعة القادمة: فضل العشر الأواخر من رمضان.', 'published', $now->copy()->subHours(12), $now->copy()->addDays(3)],
