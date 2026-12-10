@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   AdminSeason,
+  DistributionInput,
   Envelope,
   KhatmahPlan,
   Paginated,
+  ProposedScheduleRow,
   ScheduleItemInput,
   SeasonInput,
+  Surah,
 } from '../../core/api/types'
 import { useServices } from '../../core/servicesContext'
 
@@ -96,6 +99,27 @@ export function useReplaceSchedule(planId: string) {
   return usePlanMutation(planId, (items: ScheduleItemInput[]) =>
     api.put<Envelope<KhatmahPlan>>(`/admin/khatmah-plans/${planId}/schedule`, { items }),
   )
+}
+
+/** The 114 surahs with ayah counts; immutable reference data, fetched once. */
+export function useSurahs() {
+  const { api } = useServices()
+  return useQuery({
+    queryKey: ['quran', 'surahs'] as const,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: 1,
+    queryFn: async ({ signal }) => (await api.get<{ data: Surah[] }>('/quran/surahs', { signal })).data,
+  })
+}
+
+/** Asks the server for a balanced ayah-range schedule; nothing is saved. */
+export function useProposeDistribution(planId: string) {
+  const { api } = useServices()
+  return useMutation({
+    mutationFn: async (input: DistributionInput) =>
+      (await api.post<{ data: ProposedScheduleRow[] }>(`/admin/khatmah-plans/${planId}/schedule/distribution`, input)).data,
+  })
 }
 
 export function usePublishPlan(planId: string) {

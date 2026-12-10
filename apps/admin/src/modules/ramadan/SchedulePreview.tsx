@@ -1,10 +1,11 @@
 import type { ScheduleItem, Season } from '../../core/api/types'
 import { ar } from '../../core/localization/ar'
-import { groupByDay, juzLabel } from './scheduleModel'
+import { ayahRangeLabel, groupByDay, juzLabel } from './scheduleModel'
 
 /**
- * Renders the schedule as worshippers will see it: juz references and short
- * reading references only — never Qur'anic text (docs/09).
+ * Renders the schedule as worshippers will see it: ayah ranges (surah names
+ * and ayah numbers), juz references and short reading references only —
+ * never Qur'anic text (docs/09, ADR-013).
  */
 export function SchedulePreview({ items, season }: { items: ScheduleItem[]; season?: Season }) {
   const groups = groupByDay(items)
@@ -35,7 +36,12 @@ export function SchedulePreview({ items, season }: { items: ScheduleItem[]; seas
             {group.items.map((item) => (
               <li key={item.id} className="flex flex-wrap gap-x-2">
                 {item.prayer_slot && <span className="font-medium">{ar.ramadan.prayers[item.prayer_slot]}:</span>}
-                {juzLabel(item.juz_start, item.juz_end) && <span>{juzLabel(item.juz_start, item.juz_end)}</span>}
+                {item.ayah_range && <span>{ayahRangeLabel(item.ayah_range)}</span>}
+                {juzLabel(item.juz_start, item.juz_end) && (
+                  <span className={item.ayah_range ? 'text-slate-500' : undefined}>
+                    {item.ayah_range ? `(${juzLabel(item.juz_start, item.juz_end)})` : juzLabel(item.juz_start, item.juz_end)}
+                  </span>
+                )}
                 {item.reading_reference && <span>{item.reading_reference}</span>}
                 {item.notes && <span className="text-slate-500">— {item.notes}</span>}
               </li>

@@ -8,9 +8,11 @@ import { ApiError } from '../../core/api/ApiError'
 import { describeError } from '../../core/api/describeError'
 import type { KhatmahPlan } from '../../core/api/types'
 import { ar } from '../../core/localization/ar'
-import { usePlan, usePublishPlan, useReplaceSchedule } from './api'
+import { usePlan, usePublishPlan, useReplaceSchedule, useSurahs } from './api'
+import { CoveragePanel } from './CoveragePanel'
+import { DistributionPanel } from './DistributionPanel'
 import { ScheduleEditor } from './ScheduleEditor'
-import { itemsFromRows, rowErrors, rowsFromItems, type ScheduleRow } from './scheduleModel'
+import { itemsFromRows, rowErrors, rowsFromItems, rowsFromProposal, type ScheduleRow } from './scheduleModel'
 import { SchedulePreview } from './SchedulePreview'
 import { PlanStatusPill, SeasonStatusPill } from './StatusPill'
 
@@ -36,6 +38,7 @@ function PlanView({ plan }: { plan: KhatmahPlan }) {
   const season = plan.season
   const replace = useReplaceSchedule(plan.id)
   const publish = usePublishPlan(plan.id)
+  const surahs = useSurahs()
   const items = useMemo(() => plan.items ?? [], [plan.items])
   const [rows, setRows] = useState<ScheduleRow[]>(() => rowsFromItems(items))
   const [dirty, setDirty] = useState(false)
@@ -97,8 +100,22 @@ function PlanView({ plan }: { plan: KhatmahPlan }) {
 
       <div role="tabpanel" className="rounded-lg border border-slate-200 bg-white p-6">
         {tab === 'edit' ? (
+          <div className="flex flex-col gap-4">
+          {plan.coverage && <CoveragePanel coverage={plan.coverage} />}
+          {!readOnly && (
+            <DistributionPanel
+              planId={plan.id}
+              dayCount={season?.day_count ?? 30}
+              hasRows={rows.length > 0}
+              onProposal={(proposal) => {
+                setRows(rowsFromProposal(proposal))
+                setDirty(true)
+              }}
+            />
+          )}
           <ScheduleEditor
             rows={rows}
+            surahs={surahs.data}
             dayCount={season?.day_count ?? 30}
             errors={errors}
             readOnly={readOnly}
@@ -107,6 +124,7 @@ function PlanView({ plan }: { plan: KhatmahPlan }) {
               setDirty(true)
             }}
           />
+          </div>
         ) : (
           <div className="flex flex-col gap-4">
             {!(published && season?.status === 'published') && <Alert>{ar.ramadan.previewNotPublic}</Alert>}

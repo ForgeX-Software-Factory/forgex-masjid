@@ -46,12 +46,22 @@ const plan = (overrides: Partial<KhatmahPlan> = {}): KhatmahPlan => ({
       display_order: 0,
       juz_start: 1,
       juz_end: 1,
+      ayah_range: null,
       reading_reference: null,
       notes: null,
     },
   ],
   ...overrides,
 })
+
+const SURAHS = [
+  { number: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', ayah_count: 7 },
+  { number: 2, name: 'سُورَةُ البَقَرَةِ', ayah_count: 286 },
+  { number: 3, name: 'سُورَةُ آلِ عِمۡرَانَ', ayah_count: 200 },
+  ...Array.from({ length: 111 }, (_, i) => ({ number: i + 4, name: `سورة ${i + 4}`, ayah_count: 10 })),
+]
+
+const BAQARAH_RANGE = { start: { surah: 2, ayah: 142, surah_name: 'سُورَةُ البَقَرَةِ' }, end: { surah: 2, ayah: 252, surah_name: 'سُورَةُ البَقَرَةِ' }, ayah_count: 111 }
 
 const PLAN = plan()
 
@@ -159,8 +169,8 @@ describe('Ramadan administration', () => {
     expect(screen.getByLabelText(`${ar.ramadan.juzEnd} — ${day2}`)).toHaveAttribute('aria-invalid', 'true')
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
       items: [
-        { day_number: 1, prayer_slot: 'isha', display_order: 0, juz_start: 1, juz_end: 1, reading_reference: null, notes: null },
-        { day_number: 2, prayer_slot: 'isha', display_order: 0, juz_start: 3, juz_end: 2, reading_reference: null, notes: null },
+        { day_number: 1, prayer_slot: 'isha', display_order: 0, juz_start: 1, juz_end: 1, ayah_start: null, ayah_end: null, reading_reference: null, notes: null },
+        { day_number: 2, prayer_slot: 'isha', display_order: 0, juz_start: 3, juz_end: 2, ayah_start: null, ayah_end: null, reading_reference: null, notes: null },
       ],
     })
 
@@ -199,5 +209,102 @@ describe('Ramadan administration', () => {
     expect(screen.getByText(ar.ramadan.previewNotPublic)).toBeInTheDocument()
     expect(screen.getByText('الجزء 1')).toBeInTheDocument()
     expect(screen.getByText(new RegExp(ar.ramadan.prayers.isha))).toBeInTheDocument()
+  })
+
+  it('picks exact ayah ranges by surah and ayah and maps ayah errors', async () => {
+    let saves = 0
+    const { api, calls } = fakeApi({
+      'GET /me': () => ({ data: user() }),
+      'GET /quran/surahs': () => ({ data: SURAHS }),
+      [`GET /admin/khatmah-plans/${PLAN.id}`]: () => ({ data: PLAN }),
+      [`PUT /admin/khatmah-plans/${PLAN.id}/schedule`]: () =>
+        ++saves === 1 ? new ApiError(422, 'VALIDATION_FAILED', 'invalid', { 'items.1.ayah_end.ayah': ['Surah 2 has 286 ayahs.'] }) : { data: PLAN },
+    })
+    renderApp(`/khatmah-plans/${PLAN.id}`, api)
+
+    await userEvent.click(await screen.findByRole('button', { name: ar.ramadan.addDay }))
+    const day2 = `${ar.ramadan.dayN(2)} (#2)`
+    const from = (part: string) => screen.getByLabelText(`${ar.ramadan.ayahFrom} — ${part} — ${day2}`)
+    const to = (part: string) => screen.getByLabelText(`${ar.ramadan.ayahTo} — ${part} — ${day2}`)
+
+    await userEvent.selectOptions(from(ar.ramadan.surah), '2')
+    expect(from(ar.ramadan.ayah)).toHaveValue(1)
+    await userEvent.clear(from(ar.ramadan.ayah))
+    await userEvent.type(from(ar.ramadan.ayah), '142')
+    await userEvent.selectOptions(to(ar.ramadan.surah), '2')
+    expect(to(ar.ramadan.ayah)).toHaveValue(286)
+    expect(to(ar.ramadan.ayah)).toHaveAttribute('max', '286')
+    expect(within(to(ar.ramadan.surah)).getByRole('option', { name: '2. سُورَةُ البَقَرَةِ' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: ar.ramadan.saveSchedule }))
+
+    expect(await screen.findByText('Surah 2 has 286 ayahs.')).toBeInTheDocument()
+    expect(to(ar.ramadan.ayah)).toHaveAttribute('aria-invalid', 'true')
+    const saved = calls.find((call) => call.method === 'PUT')?.body as { items: unknown[] } | undefined
+    expect(saved?.items[1]).toEqual({
+      day_number: 2,
+      prayer_slot: null,
+      display_order: 0,
+      juz_start: null,
+      juz_end: null,
+      ayah_start: { surah: 2, ayah: 142 },
+      ayah_end: { surah: 2, ayah: 286 },
+      reading_reference: null,
+      notes: null,
+    })
+  })
+
+  it('fills the editor from a balanced proposal after confirmation without saving', async () => {
+    const { api, calls } = fakeApi({
+      'GET /me': () => ({ data: user() }),
+      'GET /quran/surahs': () => ({ data: SURAHS }),
+      [`GET /admin/khatmah-plans/${PLAN.id}`]: () => ({ data: PLAN }),
+      [`POST /admin/khatmah-plans/${PLAN.id}/schedule/distribution`]: () => ({
+        data: [
+          { day_number: 1, prayer_slot: 'fajr', display_order: 1, ayah_start: { surah: 1, ayah: 1 }, ayah_end: { surah: 2, ayah: 141 }, ayah_range: BAQARAH_RANGE },
+          { day_number: 1, prayer_slot: 'isha', display_order: 2, ayah_start: { surah: 2, ayah: 142 }, ayah_end: { surah: 2, ayah: 252 }, ayah_range: BAQARAH_RANGE },
+        ],
+      }),
+    })
+    renderApp(`/khatmah-plans/${PLAN.id}`, api)
+
+    await userEvent.click(await screen.findByText(ar.ramadan.distribution.title))
+    await userEvent.click(screen.getByRole('checkbox', { name: ar.ramadan.prayers.fajr }))
+    await userEvent.click(screen.getByRole('radio', { name: ar.ramadan.distribution.units.hizb_quarter }))
+    const days = screen.getByLabelText(ar.ramadan.distribution.days)
+    await userEvent.clear(days)
+    await userEvent.type(days, '15')
+    await userEvent.click(screen.getByRole('button', { name: ar.ramadan.distribution.propose }))
+
+    // The editor already has a row, so replacing it needs confirmation.
+    expect(calls.some((call) => call.path.endsWith('/distribution'))).toBe(false)
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: ar.ramadan.distribution.replace }))
+
+    expect(await screen.findByText(ar.ramadan.distribution.proposed(2))).toBeInTheDocument()
+    expect(calls.find((call) => call.path.endsWith('/distribution'))?.body).toEqual({ first_day: 1, days: 15, sessions: ['fajr', 'isha'], unit: 'hizb_quarter' })
+    const row2 = `${ar.ramadan.dayN(1)} (#2)`
+    expect(screen.getByLabelText(`${ar.ramadan.ayahFrom} — ${ar.ramadan.ayah} — ${row2}`)).toHaveValue(142)
+    expect(screen.getByText(ar.ramadan.unsaved)).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false)
+  })
+
+  it('shows coverage gaps and previews ayah ranges by surah name', async () => {
+    const withRange = plan({
+      items: [{ ...PLAN.items![0], juz_start: 2, juz_end: 2, ayah_range: BAQARAH_RANGE }],
+      coverage: { total_ayahs: 6236, covered_ayahs: 111, is_complete: false, gaps: [{ ...BAQARAH_RANGE, start: { surah: 1, ayah: 1, surah_name: 'سُورَةُ ٱلْفَاتِحَةِ' }, end: { surah: 2, ayah: 141, surah_name: 'سُورَةُ البَقَرَةِ' }, ayah_count: 148 }], overlaps: [] },
+    })
+    const { api } = fakeApi({
+      'GET /me': () => ({ data: user() }),
+      'GET /quran/surahs': () => ({ data: SURAHS }),
+      [`GET /admin/khatmah-plans/${PLAN.id}`]: () => ({ data: withRange }),
+    })
+    renderApp(`/khatmah-plans/${PLAN.id}`, api)
+
+    const coverage = await screen.findByRole('region', { name: ar.ramadan.coverage.title })
+    expect(within(coverage).getByText(ar.ramadan.coverage.partial(111, 6236))).toBeInTheDocument()
+    expect(within(coverage).getByText('سُورَةُ ٱلْفَاتِحَةِ 1 – سُورَةُ البَقَرَةِ 141')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: ar.ramadan.preview }))
+    expect(screen.getByText('سُورَةُ البَقَرَةِ: الآيات 142–252')).toBeInTheDocument()
+    expect(screen.getByText('(الجزء 2)')).toBeInTheDocument()
   })
 })

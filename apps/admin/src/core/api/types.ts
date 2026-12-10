@@ -102,6 +102,33 @@ export interface Season {
   today: { date: string; day_number: number | null }
 }
 
+/** A point in the mushaf: surah 1–114 and an ayah that exists in it. */
+export interface AyahPoint {
+  surah: number
+  ayah: number
+}
+
+/** An inclusive ayah range with source surah names; never ayah text (ADR-013). */
+export interface AyahRange {
+  start: AyahPoint & { surah_name: string }
+  end: AyahPoint & { surah_name: string }
+  ayah_count: number
+}
+
+export interface AyahCoverage {
+  total_ayahs: number
+  covered_ayahs: number
+  is_complete: boolean
+  gaps: AyahRange[]
+  overlaps: AyahRange[]
+}
+
+export interface Surah {
+  number: number
+  name: string
+  ayah_count: number
+}
+
 export interface ScheduleItem {
   id: string
   day_number: number
@@ -110,6 +137,7 @@ export interface ScheduleItem {
   display_order: number
   juz_start: number | null
   juz_end: number | null
+  ayah_range: AyahRange | null
   reading_reference: string | null
   notes: string | null
 }
@@ -125,6 +153,7 @@ export interface KhatmahPlan {
   updated_at: string
   season?: Season
   items?: ScheduleItem[]
+  coverage?: AyahCoverage
 }
 
 export interface AdminSeason extends Season {
@@ -144,7 +173,27 @@ export interface SeasonInput {
   allow_overlap?: boolean
 }
 
-export type ScheduleItemInput = Omit<ScheduleItem, 'id' | 'schedule_date'>
+export type ScheduleItemInput = Omit<ScheduleItem, 'id' | 'schedule_date' | 'ayah_range'> & {
+  ayah_start: AyahPoint | null
+  ayah_end: AyahPoint | null
+}
+
+/** A proposed row from the balanced distribution; nothing is saved yet. */
+export interface ProposedScheduleRow {
+  day_number: number
+  prayer_slot: PrayerSlot
+  display_order: number
+  ayah_start: AyahPoint
+  ayah_end: AyahPoint
+  ayah_range: AyahRange
+}
+
+export interface DistributionInput {
+  first_day: number
+  days: number
+  sessions: PrayerSlot[]
+  unit: 'page' | 'hizb_quarter'
+}
 
 /** Stored statuses plus "open", which the API derives from the window in server time. */
 export type CompetitionStatus = 'draft' | 'scheduled' | 'open' | 'closed' | 'results_published' | 'archived'
