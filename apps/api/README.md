@@ -50,6 +50,37 @@ php artisan forgex:grant-platform-admin <supabase-auth-user-uuid> --confirm
 
 The command requires explicit confirmation and does not expose a public promotion endpoint.
 
+## Arabic demo data (local only)
+
+`DemoSeeder` fills a local database with Arabic sample content for manual testing:
+- Six mosques: four active, one pending and one suspended.
+- Staff memberships, and worshippers following mosques.
+- Ramadan seasons: past, upcoming, a running program that includes today, and a draft.
+- Khatmah schedules.
+- Competitions in every stage, with attempts and a leaderboard.
+- Announcements inside and outside their publication window.
+
+Dates are relative to now. Re-running the seeder replaces the demo mosques and everything under them. It refuses to run unless `APP_ENV=local`.
+
+The accounts in `database/seeders/demo/accounts.json` must exist in a **local** Supabase Auth first. The script refuses any non-local URL:
+
+```sh
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=<local key from \`supabase status\`> \
+  node ../../scripts/local/create-demo-users.mjs
+php artisan db:seed --class=DemoSeeder
+```
+
+New demo accounts use the password `Demo12345!` (override with `DEMO_PASSWORD`). Each account sees a different part of the platform:
+
+| Account | Sees |
+|---|---|
+| `admin@masjid.local` | Platform admin: every mosque, including pending and suspended |
+| `noor.admin@masjid.local` | Mosque admin of جامع النور |
+| `noor.content@masjid.local` | Content manager of جامع النور and مسجد الرحمة |
+| `rahma.admin@masjid.local` | Mosque admin of مسجد الرحمة |
+| `taqwa.admin@masjid.local` | Mosque admin of جامع التقوى and مسجد الهدى |
+| `ahmad@`, `mohammed@`, `fatimah@`, `aisha@`, `yousef@`, `maryam@`, `omar@`, `noura@masjid.local` | Worshippers with follows and competition attempts |
+
 ## Queue, scheduler and push notifications
 
 Announcement notifications are sent by queued jobs. In every deployed environment run a queue worker and the scheduler next to the API:
