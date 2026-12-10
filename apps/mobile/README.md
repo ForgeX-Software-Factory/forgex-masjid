@@ -38,6 +38,25 @@ flutter run \
 `10.0.2.2` reaches the host machine from the Android emulator. Never pass the
 service-role key or any other secret.
 
+### On a phone connected by USB
+
+Forward the PC's local API and Supabase ports to the phone, then use
+`127.0.0.1`:
+
+```bash
+adb reverse tcp:8000 tcp:8000     # Laravel API
+adb reverse tcp:54321 tcp:54321   # local Supabase (use your Supabase API port)
+flutter run -d <device id> \
+  --dart-define=SUPABASE_URL=http://127.0.0.1:54321 \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key> \
+  --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+Forwarding lasts until the phone is unplugged or restarted. Debug builds allow
+plain HTTP only to `127.0.0.1`, `localhost` and `10.0.2.2`
+(`android/app/src/debug/res/xml/network_security_config.xml`); release
+builds accept HTTPS only.
+
 ### Push notifications (optional)
 
 Announcement notifications use Firebase Cloud Messaging. Add the public Firebase
