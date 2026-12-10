@@ -16,7 +16,7 @@ final class QuranStructure
 {
     public const TOTAL_AYAHS = 6236;
 
-    /** @var list<array{number: int, name: string, ayahs: int}> */
+    /** @var list<array{number: int, name: string, ayahs: int, revelation: string}> */
     private array $surahs;
 
     /** @var list<int> global position of each surah's first ayah, index 0 = surah 1 */
@@ -26,7 +26,7 @@ final class QuranStructure
     private array $boundaries;
 
     /**
-     * @param  array{surahs: list<array{number: int, name: string, ayahs: int}>, juz_starts: list<array{int, int}>, page_starts: list<array{int, int}>, hizb_quarter_starts: list<array{int, int}>}  $data
+     * @param  array{surahs: list<array{number: int, name: string, ayahs: int, revelation: string}>, juz_starts: list<array{int, int}>, page_starts: list<array{int, int}>, hizb_quarter_starts: list<array{int, int}>}  $data
      */
     public function __construct(array $data)
     {
@@ -36,7 +36,8 @@ final class QuranStructure
             $this->surahOffsets[] = $offset;
             $offset += $surah['ayahs'];
         }
-        if (count($this->surahs) !== 114 || $offset !== self::TOTAL_AYAHS) {
+        if (count($this->surahs) !== 114 || $offset !== self::TOTAL_AYAHS
+            || array_diff(array_column($this->surahs, 'revelation'), ['meccan', 'medinan']) !== []) {
             throw new RuntimeException('Qur\'an structure metadata is incomplete.');
         }
 
@@ -56,7 +57,7 @@ final class QuranStructure
         }
     }
 
-    /** @return list<array{number: int, name: string, ayahs: int}> */
+    /** @return list<array{number: int, name: string, ayahs: int, revelation: string}> */
     public function surahs(): array
     {
         return $this->surahs;
@@ -90,6 +91,12 @@ final class QuranStructure
     public function surahName(int $surah): string
     {
         return $this->surahs[$surah - 1]['name'];
+    }
+
+    /** 'meccan' or 'medinan', as recorded in the source metadata. */
+    public function revelation(int $surah): string
+    {
+        return $this->surahs[$surah - 1]['revelation'];
     }
 
     /** The 1-based juz, page or quarter-hizb that contains [$position]. */

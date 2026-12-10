@@ -16,7 +16,7 @@ Format: JSON UTF-8. Dates/times ISO-8601. Paginated lists use `{data,meta,links}
 - `GET /mosques?search=&city=&page=` — active public directory.
 - `GET /mosques/{slug}` — public mosque profile.
 - `GET /mosques/{slug}/ramadan-seasons` — published and archived (historical) seasons; drafts are never listed.
-- `GET /mosques/{slug}/ramadan-seasons/{seasonId}/khatmah` — the season's single published plan and schedule, with `season.today` computed in the season timezone. Rows include `ayah_range` (surah names and ayah numbers, never ayah text) when set.
+- `GET /mosques/{slug}/ramadan-seasons/{seasonId}/khatmah` — the season's single published plan and schedule, with `season.today` computed in the season timezone. Rows include `ayah_range` when set: surah names, ayah numbers and revelation type (`meccan`/`medinan`) for both ends, plus the verbatim text of the opening and closing ayahs only when the server enables `QURAN_TEXT_ENABLED` (doc 09, ADR-013).
 - `GET /quran/surahs` — the 114 surahs with Arabic names and ayah counts, for choosing ranges.
 - `GET /mosques/{slug}/announcements` — published announcements inside their publication window, newest first.
 - `GET /announcements/{announcementId}` — one currently visible announcement with its mosque (`id`, `slug`, `name`); used by notification deep links. Anything else is 404.

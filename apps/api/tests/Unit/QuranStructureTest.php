@@ -24,7 +24,7 @@ class QuranStructureTest extends TestCase
     public function test_vendored_file_matches_the_recorded_checksum(): void
     {
         // Recorded in docs/QURAN-METADATA-MANIFEST.md; any change needs a fresh review.
-        $this->assertSame('dd174065ab9ed03fd1fa29b5c767c0a6acef8fafc526a1306d3ffad6180a79fd', hash_file('sha256', self::FILE));
+        $this->assertSame('165ba1382e22f620c2204ce085e0fa29b71a15cd7423df202fd506a05d377334', hash_file('sha256', self::FILE));
     }
 
     public function test_structure_has_the_expected_shape(): void

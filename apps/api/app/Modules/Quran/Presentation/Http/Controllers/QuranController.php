@@ -15,6 +15,7 @@ class QuranController
                 'number' => $surah['number'],
                 'name' => $surah['name'],
                 'ayah_count' => $surah['ayahs'],
+                'revelation' => $surah['revelation'],
             ], $quran->surahs()),
             'meta' => ['total_ayahs' => QuranStructure::TOTAL_AYAHS],
         ])->setPublic()->setMaxAge(86400);

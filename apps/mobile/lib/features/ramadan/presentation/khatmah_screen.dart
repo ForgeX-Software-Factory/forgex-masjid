@@ -5,11 +5,13 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/khatmah.dart';
+import 'khatmah_details_sheet.dart';
 import 'khatmah_providers.dart';
 
 /// Ramadan khatmah schedule of one mosque: season selector, today's reading
-/// and the full schedule. Shows ayah ranges by surah name and ayah number and
-/// juz references only, never Qur'anic text (ADR-013).
+/// and the full schedule. Rows show ayah ranges by surah name and ayah number;
+/// tapping a row opens its details, including the opening and closing ayah
+/// text when the server provides it (ADR-013).
 class KhatmahScreen extends ConsumerStatefulWidget {
   const KhatmahScreen({super.key, required this.slug});
 
@@ -265,18 +267,36 @@ class _ItemRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text([?prayer, ?juz].join(' · '), style: textTheme.bodyLarge),
-          if (item.ayahRange != null)
-            Text(
-              '${ayahRangeLabel(l10n, item.ayahRange!)} (${l10n.khatmahAyahCount(item.ayahRange!.ayahCount)})',
-              style: textTheme.bodyMedium,
+      child: Semantics(
+        button: true,
+        hint: l10n.khatmahShowDetails,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => showKhatmahItemDetails(context, item),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text([?prayer, ?juz].join(' · '), style: textTheme.bodyLarge),
+                      if (item.ayahRange != null)
+                        Text(
+                          '${ayahRangeLabel(l10n, item.ayahRange!)} (${l10n.khatmahAyahCount(item.ayahRange!.ayahCount)})',
+                          style: textTheme.bodyMedium,
+                        ),
+                      if (item.readingReference != null) Text(item.readingReference!, style: textTheme.bodyMedium),
+                      if (item.notes != null) Text(item.notes!, style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, semanticLabel: l10n.khatmahShowDetails),
+              ],
             ),
-          if (item.readingReference != null) Text(item.readingReference!, style: textTheme.bodyMedium),
-          if (item.notes != null) Text(item.notes!, style: textTheme.bodySmall),
-        ],
+          ),
+        ),
       ),
     );
   }

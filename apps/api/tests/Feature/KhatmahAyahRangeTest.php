@@ -33,7 +33,8 @@ class KhatmahAyahRangeTest extends TestCase
             ->assertJsonPath('data.1.ayah_count', 286)
             ->assertJsonPath('meta.total_ayahs', 6236);
 
-        $this->assertSame(['number', 'name', 'ayah_count'], array_keys($response->json('data.0')));
+        $this->assertSame(['number', 'name', 'ayah_count', 'revelation'], array_keys($response->json('data.0')));
+        $response->assertJsonPath('data.0.revelation', 'meccan')->assertJsonPath('data.1.revelation', 'medinan');
         $this->assertStringContainsString('max-age=86400', (string) $response->headers->get('Cache-Control'));
     }
 
@@ -51,7 +52,7 @@ class KhatmahAyahRangeTest extends TestCase
         $response
             ->assertJsonPath('data.items.0.juz_start', 1)
             ->assertJsonPath('data.items.0.juz_end', 1)
-            ->assertJsonPath('data.items.0.ayah_range.start', ['surah' => 1, 'ayah' => 1, 'surah_name' => 'سُورَةُ ٱلْفَاتِحَةِ'])
+            ->assertJsonPath('data.items.0.ayah_range.start', ['surah' => 1, 'ayah' => 1, 'surah_name' => 'سُورَةُ ٱلْفَاتِحَةِ', 'revelation' => 'meccan'])
             ->assertJsonPath('data.items.0.ayah_range.end.surah', 2)
             ->assertJsonPath('data.items.0.ayah_range.end.ayah', 141)
             ->assertJsonPath('data.items.0.ayah_range.ayah_count', 148)
@@ -148,7 +149,39 @@ class KhatmahAyahRangeTest extends TestCase
             ->assertJsonPath('data.items.0.ayah_range.start.surah_name', 'سُورَةُ ٱلْفَاتِحَةِ')
             ->assertJsonPath('data.items.0.ayah_range.end.surah_name', 'سُورَةُ البَقَرَةِ')
             ->assertJsonPath('data.items.0.ayah_range.end.ayah', 141)
+            ->assertJsonPath('data.items.0.ayah_range.end.revelation', 'medinan')
+            ->assertJsonMissingPath('data.items.0.ayah_range.start.text')
             ->assertJsonMissingPath('data.coverage');
+    }
+
+    public function test_opening_and_closing_ayah_text_is_served_verbatim_when_enabled(): void
+    {
+        config(['quran.text.enabled' => true]);
+        $mosque = $this->mosque('Al Noor');
+        $season = $this->season($mosque, 'published');
+        // 2:1 is the first ayah after a surah-opening basmala; it must not carry it.
+        $this->plan($season, 'published', [
+            ['day_number' => 1, 'prayer_slot' => 'isha', 'ayah_start' => 8, 'ayah_end' => 148, 'juz_start' => 1, 'juz_end' => 1],
+        ]);
+
+        $response = $this->getJson("/api/v1/mosques/{$mosque->slug}/ramadan-seasons/{$season->id}/khatmah")->assertOk();
+
+        // Compared with the vendored file itself so no Qur'anic text is retyped here.
+        $source = simplexml_load_file(resource_path('quran/tanzil/quran-uthmani.xml'));
+        $verbatim = fn (int $surah, int $ayah): string => (string) $source->xpath("/quran/sura[@index={$surah}]/aya[@index={$ayah}]/@text")[0];
+        $this->assertSame($verbatim(2, 1), $response->json('data.items.0.ayah_range.start.text'));
+        $this->assertSame($verbatim(2, 141), $response->json('data.items.0.ayah_range.end.text'));
+        $this->assertStringNotContainsString((string) $source->xpath('/quran/sura[@index=2]/aya[@index=1]/@bismillah')[0], $response->json('data.items.0.ayah_range.start.text'));
+    }
+
+    public function test_proposals_and_coverage_never_carry_ayah_text(): void
+    {
+        config(['quran.text.enabled' => true]);
+        [$manager, $plan] = $this->managedPlan();
+
+        $this->actingAsProfile($manager)->postJson("/api/v1/admin/khatmah-plans/{$plan->id}/schedule/distribution", [
+            'days' => 30, 'sessions' => ['isha'],
+        ])->assertOk()->assertJsonMissingPath('data.0.ayah_range.start.text');
     }
 
     /** @return array{0: UserProfile, 1: KhatmahPlan} */

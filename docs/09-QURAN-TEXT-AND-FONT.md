@@ -49,7 +49,11 @@ Do not pair page-glyph fonts with ordinary Unicode text. If a glyph/page-based K
 - Avoid browser-generated fallback fonts for Qur'anic content.
 
 ## 6. Data model and display
-Schedules may display juz references and ayah ranges given as surah name and ayah numbers (ADR-013), using the verified structure metadata recorded in [QURAN-METADATA-MANIFEST.md](QURAN-METADATA-MANIFEST.md); this displays no Qur'anic text. If ayah/surah text is shown:
+Schedules may display juz references and ayah ranges given as surah name and ayah numbers (ADR-013), using the verified structure metadata recorded in [QURAN-METADATA-MANIFEST.md](QURAN-METADATA-MANIFEST.md).
+
+**Current state (2026-12-10).** The text source is chosen: Tanzil Uthmani 1.1, vendored verbatim and checksummed (manifest §2). The server can send the opening and closing ayah of a schedule row behind `QURAN_TEXT_ENABLED`. The flag is off by default, and both clients show the text in a dedicated, untruncated RTL text component. The font is **not** chosen: KFGQPC Uthmanic Script Hafs is not listed on the official fonts portal, so none is bundled. Until the product owner supplies the official file and its terms, the text renders in the platform font, and the flag must stay off for any release.
+
+If ayah/surah text is shown:
 - Include surah number/name and ayah number from verified source.
 - Preserve Uthmani text exactly.
 - Store source identifiers and checksum/version.

@@ -55,13 +55,13 @@ const plan = (overrides: Partial<KhatmahPlan> = {}): KhatmahPlan => ({
 })
 
 const SURAHS = [
-  { number: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', ayah_count: 7 },
-  { number: 2, name: 'سُورَةُ البَقَرَةِ', ayah_count: 286 },
-  { number: 3, name: 'سُورَةُ آلِ عِمۡرَانَ', ayah_count: 200 },
-  ...Array.from({ length: 111 }, (_, i) => ({ number: i + 4, name: `سورة ${i + 4}`, ayah_count: 10 })),
+  { number: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', ayah_count: 7, revelation: 'meccan' },
+  { number: 2, name: 'سُورَةُ البَقَرَةِ', ayah_count: 286, revelation: 'medinan' },
+  { number: 3, name: 'سُورَةُ آلِ عِمۡرَانَ', ayah_count: 200, revelation: 'medinan' },
+  ...Array.from({ length: 111 }, (_, i) => ({ number: i + 4, name: `سورة ${i + 4}`, ayah_count: 10, revelation: 'meccan' })),
 ]
 
-const BAQARAH_RANGE = { start: { surah: 2, ayah: 142, surah_name: 'سُورَةُ البَقَرَةِ' }, end: { surah: 2, ayah: 252, surah_name: 'سُورَةُ البَقَرَةِ' }, ayah_count: 111 }
+const BAQARAH_RANGE = { start: { surah: 2, ayah: 142, surah_name: 'سُورَةُ البَقَرَةِ', revelation: 'medinan' as const }, end: { surah: 2, ayah: 252, surah_name: 'سُورَةُ البَقَرَةِ', revelation: 'medinan' as const }, ayah_count: 111 }
 
 const PLAN = plan()
 
@@ -301,8 +301,9 @@ describe('Ramadan administration', () => {
 
   it('shows coverage gaps and previews ayah ranges by surah name', async () => {
     const withRange = plan({
-      items: [{ ...PLAN.items![0], juz_start: 2, juz_end: 2, ayah_range: BAQARAH_RANGE }],
-      coverage: { total_ayahs: 6236, covered_ayahs: 111, is_complete: false, gaps: [{ ...BAQARAH_RANGE, start: { surah: 1, ayah: 1, surah_name: 'سُورَةُ ٱلْفَاتِحَةِ' }, end: { surah: 2, ayah: 141, surah_name: 'سُورَةُ البَقَرَةِ' }, ayah_count: 148 }], overlaps: [] },
+      // A placeholder stands in for ayah text: tests never contain Qur'anic text.
+      items: [{ ...PLAN.items![0], juz_start: 2, juz_end: 2, notes: 'بعد صلاة العشاء', ayah_range: { ...BAQARAH_RANGE, start: { ...BAQARAH_RANGE.start, text: 'OPENING-AYAH-PLACEHOLDER' } } }],
+      coverage: { total_ayahs: 6236, covered_ayahs: 111, is_complete: false, gaps: [{ ...BAQARAH_RANGE, start: { surah: 1, ayah: 1, surah_name: 'سُورَةُ ٱلْفَاتِحَةِ', revelation: 'meccan' as const }, end: { surah: 2, ayah: 141, surah_name: 'سُورَةُ البَقَرَةِ', revelation: 'medinan' as const }, ayah_count: 148 }], overlaps: [] },
     })
     const { api } = fakeApi({
       'GET /me': () => ({ data: user() }),
@@ -318,5 +319,17 @@ describe('Ramadan administration', () => {
     await userEvent.click(screen.getByRole('tab', { name: ar.ramadan.preview }))
     expect(screen.getByText('سُورَةُ البَقَرَةِ: الآيات 142–252')).toBeInTheDocument()
     expect(screen.getByText('(الجزء 2)')).toBeInTheDocument()
+    expect(screen.getByText('(111 آية)')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('سُورَةُ البَقَرَةِ: الآيات 142–252'))
+    const start = screen.getByRole('region', { name: ar.ramadan.details.start })
+    const end = screen.getByRole('region', { name: ar.ramadan.details.end })
+    expect(within(start).getByText('سُورَةُ البَقَرَةِ')).toBeVisible()
+    expect(within(start).getByText(ar.ramadan.details.ayahN(142))).toBeVisible()
+    expect(within(start).getByText(ar.ramadan.details.revelation.medinan)).toBeVisible()
+    expect(within(start).getByText('OPENING-AYAH-PLACEHOLDER')).toHaveAttribute('dir', 'rtl')
+    expect(within(end).getByText(ar.ramadan.details.ayahN(252))).toBeVisible()
+    expect(within(end).queryByText('OPENING-AYAH-PLACEHOLDER')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: ar.ramadan.details.textSourceLink })).toHaveAttribute('href', 'https://tanzil.net')
   })
 })

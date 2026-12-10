@@ -92,6 +92,21 @@
   "@khatmahJuzRange": {
     "placeholders": { "start": { "type": "int" }, "end": { "type": "int" } }
   },
+  "khatmahShowDetails": "عرض تفاصيل القراءة",
+  "khatmahDetailsTitle": "تفاصيل القراءة",
+  "khatmahStartLabel": "بداية القراءة",
+  "khatmahEndLabel": "نهاية القراءة",
+  "khatmahAyahNumber": "الآية {ayah}",
+  "@khatmahAyahNumber": {
+    "placeholders": { "ayah": { "type": "int" } }
+  },
+  "khatmahRevelationMeccan": "سورة مكية",
+  "khatmahRevelationMedinan": "سورة مدنية",
+  "khatmahReferenceLabel": "المرجع",
+  "khatmahNotesLabel": "ملاحظات",
+  "khatmahNoNotes": "لا توجد ملاحظات.",
+  "khatmahTextSource": "نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.",
+  "khatmahClose": "إغلاق",
   "prayerFajr": "الفجر",
   "prayerDhuhr": "الظهر",
   "prayerAsr": "العصر",

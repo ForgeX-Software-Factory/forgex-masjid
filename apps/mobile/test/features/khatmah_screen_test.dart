@@ -6,6 +6,7 @@ import 'package:forgex_masjid/app/app_config.dart';
 import 'package:forgex_masjid/app/providers.dart';
 import 'package:forgex_masjid/app/router.dart';
 import 'package:forgex_masjid/features/ramadan/domain/khatmah.dart';
+import 'package:forgex_masjid/features/ramadan/presentation/khatmah_details_sheet.dart';
 
 import '../support/fakes.dart';
 
@@ -103,6 +104,90 @@ void main() {
     expect(find.text('الفجر · الجزء 2'), findsNWidgets(2));
     await tester.scrollUntilVisible(find.text('من سُورَةُ البَقَرَةِ 253 إلى سُورَةُ آلِ عِمۡرَانَ 92 (126 آية)'), 200);
     expect(find.text('العشاء · الأجزاء 3–4'), findsOneWidget);
+  });
+
+  testWidgets('opens a row\'s details with surahs, revelation, ayah text and notes', (tester) async {
+    // Placeholders stand in for ayah text: tests never contain Qur'anic text.
+    final season = testSeason('s1', todayDay: 1);
+    final khatmah = Khatmah(
+      season: season,
+      planName: 'ختمة بالآيات',
+      items: const [
+        KhatmahItem(
+          dayNumber: 1,
+          displayOrder: 1,
+          prayerSlot: 'isha',
+          juzStart: 3,
+          juzEnd: 4,
+          notes: 'يُقرأ بعد صلاة العشاء مباشرة',
+          readingReference: 'الحزب الخامس',
+          ayahRange: AyahRange(
+            start: AyahPoint(
+              surah: 2,
+              ayah: 253,
+              surahName: 'سُورَةُ البَقَرَةِ',
+              revelation: Revelation.medinan,
+              text: 'OPENING-AYAH-PLACEHOLDER',
+            ),
+            end: AyahPoint(
+              surah: 3,
+              ayah: 92,
+              surahName: 'سُورَةُ آلِ عِمۡرَانَ',
+              revelation: Revelation.medinan,
+              text: 'CLOSING-AYAH-PLACEHOLDER',
+            ),
+            ayahCount: 126,
+          ),
+        ),
+      ],
+    );
+    await _pump(tester, FakeRamadanRepository(seasons: [season], plans: {'s1': khatmah}));
+
+    await tester.tap(find.text('العشاء · الأجزاء 3–4').first);
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(KhatmahItemDetails);
+    expect(sheet, findsOneWidget);
+    Finder inSheet(String text) => find.descendant(of: sheet, matching: find.text(text));
+    expect(inSheet('تفاصيل القراءة'), findsOneWidget);
+    expect(inSheet('اليوم 1 · العشاء · الأجزاء 3–4'), findsOneWidget);
+    expect(inSheet('بداية القراءة'), findsOneWidget);
+    expect(inSheet('نهاية القراءة'), findsOneWidget);
+    expect(inSheet('سُورَةُ البَقَرَةِ'), findsOneWidget);
+    expect(inSheet('سُورَةُ آلِ عِمۡرَانَ'), findsOneWidget);
+    expect(inSheet('الآية 253'), findsOneWidget);
+    expect(inSheet('الآية 92'), findsOneWidget);
+    expect(inSheet('سورة مدنية'), findsNWidgets(2));
+    final opening = tester.widget<Text>(inSheet('OPENING-AYAH-PLACEHOLDER'));
+    expect(opening.maxLines, isNull);
+    expect(opening.textDirection, TextDirection.rtl);
+    expect(find.descendant(of: sheet, matching: find.byType(QuranAyahText)), findsNWidgets(2));
+
+    await tester.scrollUntilVisible(
+      inSheet('إغلاق'),
+      200,
+      scrollable: find.descendant(of: sheet, matching: find.byType(Scrollable)),
+    );
+    expect(inSheet('الحزب الخامس'), findsOneWidget);
+    expect(inSheet('يُقرأ بعد صلاة العشاء مباشرة'), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.textContaining('tanzil.net')), findsOneWidget);
+
+    await tester.tap(inSheet('إغلاق'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KhatmahItemDetails), findsNothing);
+  });
+
+  testWidgets('details without ayah text show no attribution', (tester) async {
+    final season = testSeason('s1', todayDay: 2);
+    await _pump(tester, FakeRamadanRepository(seasons: [season], plans: {'s1': _khatmah(season, 'ختمة')}));
+
+    await tester.tap(find.text('العشاء · الجزء 2').first);
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(KhatmahItemDetails);
+    expect(find.descendant(of: sheet, matching: find.text('لا توجد ملاحظات.')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.byType(QuranAyahText)), findsNothing);
+    expect(find.descendant(of: sheet, matching: find.textContaining('tanzil.net')), findsNothing);
   });
 
   testWidgets('switches to an archived season shown as read-only history', (tester) async {

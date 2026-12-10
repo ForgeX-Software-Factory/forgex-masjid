@@ -216,6 +216,45 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get khatmahShowDetails => 'عرض تفاصيل القراءة';
+
+  @override
+  String get khatmahDetailsTitle => 'تفاصيل القراءة';
+
+  @override
+  String get khatmahStartLabel => 'بداية القراءة';
+
+  @override
+  String get khatmahEndLabel => 'نهاية القراءة';
+
+  @override
+  String khatmahAyahNumber(int ayah) {
+    return 'الآية $ayah';
+  }
+
+  @override
+  String get khatmahRevelationMeccan => 'سورة مكية';
+
+  @override
+  String get khatmahRevelationMedinan => 'سورة مدنية';
+
+  @override
+  String get khatmahReferenceLabel => 'المرجع';
+
+  @override
+  String get khatmahNotesLabel => 'ملاحظات';
+
+  @override
+  String get khatmahNoNotes => 'لا توجد ملاحظات.';
+
+  @override
+  String get khatmahTextSource =>
+      'نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.';
+
+  @override
+  String get khatmahClose => 'إغلاق';
+
+  @override
   String get prayerFajr => 'الفجر';
 
   @override

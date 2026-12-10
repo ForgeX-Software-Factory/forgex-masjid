@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Imports the Qur'an STRUCTURE metadata (no ayah text) used for ayah-range
-// khatmah schedules: surah numbers, Arabic names and ayah counts, and the
+// khatmah schedules: surah numbers, Arabic names, ayah counts and Meccan or
+// Medinan classification, and the
 // first ayah of every juz, mushaf page and quarter-hizb.
 //
 // Source: https://api.alquran.cloud/v1/meta (see docs/QURAN-METADATA-MANIFEST.md).
@@ -27,9 +28,17 @@ const fail = (message) => {
   throw new Error(`Metadata check failed: ${message}`)
 }
 
-const surahs = data.surahs.references.map((s) => ({ number: s.number, name: s.name, ayahs: s.numberOfAyahs }))
+const revelation = { Meccan: 'meccan', Medinan: 'medinan' }
+const surahs = data.surahs.references.map((s) => ({
+  number: s.number,
+  name: s.name,
+  ayahs: s.numberOfAyahs,
+  revelation: revelation[s.revelationType] ?? fail(`surah ${s.number}: unknown revelation type ${s.revelationType}`),
+}))
 if (surahs.length !== 114) fail(`expected 114 surahs, got ${surahs.length}`)
 surahs.forEach((s, i) => s.number === i + 1 || fail(`surah order at ${i + 1}`))
+const meccan = surahs.filter((s) => s.revelation === 'meccan').length
+if (meccan !== 86) fail(`expected 86 Meccan surahs (Madinah mushaf headings), got ${meccan}`)
 const total = surahs.reduce((sum, s) => sum + s.ayahs, 0)
 if (total !== 6236 || data.ayahs.count !== 6236) fail(`expected 6236 ayahs, got ${total}/${data.ayahs.count}`)
 

@@ -86,14 +86,14 @@ describe('schedule model', () => {
   })
 
   it('round-trips ayah ranges and maps nested ayah errors to their point', () => {
-    const range = { start: { surah: 2, ayah: 142, surah_name: 'البقرة' }, end: { surah: 3, ayah: 92, surah_name: 'آل عمران' }, ayah_count: 237 }
+    const range = { start: { surah: 2, ayah: 142, surah_name: 'البقرة', revelation: 'medinan' as const }, end: { surah: 3, ayah: 92, surah_name: 'آل عمران', revelation: 'medinan' as const }, ayah_count: 237 }
     const [row] = rowsFromItems([item({ ayah_range: range })])
     expect([row.from_surah, row.from_ayah, row.to_surah, row.to_ayah]).toEqual(['2', '142', '3', '92'])
     expect(rowErrors({ 'items.0.ayah_start.ayah': ['Surah 2 has 286 ayahs.'] })).toEqual({ 0: { ayah_start: 'Surah 2 has 286 ayahs.' } })
   })
 
   it('labels ranges within one surah and across surahs', () => {
-    const point = (surah: number, ayah: number, surah_name: string) => ({ surah, ayah, surah_name })
+    const point = (surah: number, ayah: number, surah_name: string) => ({ surah, ayah, surah_name, revelation: 'meccan' as const })
     expect(ayahRangeLabel({ start: point(2, 142, 'البقرة'), end: point(2, 252, 'البقرة'), ayah_count: 111 })).toBe('البقرة: الآيات 142–252')
     expect(ayahRangeLabel({ start: point(2, 5, 'البقرة'), end: point(2, 5, 'البقرة'), ayah_count: 1 })).toBe('البقرة: الآية 5')
     expect(ayahRangeLabel({ start: point(2, 253, 'البقرة'), end: point(3, 92, 'آل عمران'), ayah_count: 126 })).toBe('البقرة 253 – آل عمران 92')
@@ -101,16 +101,16 @@ describe('schedule model', () => {
 
   it('turns a proposal into editable rows', () => {
     const rows = rowsFromProposal([
-      { day_number: 1, prayer_slot: 'fajr', display_order: 1, ayah_start: { surah: 1, ayah: 1 }, ayah_end: { surah: 2, ayah: 141 }, ayah_range: { start: { surah: 1, ayah: 1, surah_name: '' }, end: { surah: 2, ayah: 141, surah_name: '' }, ayah_count: 148 } },
+      { day_number: 1, prayer_slot: 'fajr', display_order: 1, ayah_start: { surah: 1, ayah: 1 }, ayah_end: { surah: 2, ayah: 141 }, ayah_range: { start: { surah: 1, ayah: 1, surah_name: '', revelation: 'meccan' as const }, end: { surah: 2, ayah: 141, surah_name: '', revelation: 'meccan' as const }, ayah_count: 148 } },
     ])
     expect(rows[0]).toMatchObject({ day_number: '1', prayer_slot: 'fajr', from_surah: '1', from_ayah: '1', to_surah: '2', to_ayah: '141', juz_start: '' })
   })
 
   it('counts the ayahs between both ends across surahs', () => {
     const surahs = [
-      { number: 1, name: 'الفاتحة', ayah_count: 7 },
-      { number: 2, name: 'البقرة', ayah_count: 286 },
-      { number: 3, name: 'آل عمران', ayah_count: 200 },
+      { number: 1, name: 'الفاتحة', ayah_count: 7, revelation: 'meccan' as const },
+      { number: 2, name: 'البقرة', ayah_count: 286, revelation: 'medinan' as const },
+      { number: 3, name: 'آل عمران', ayah_count: 200, revelation: 'medinan' as const },
     ]
     const row = (from: [string, string], to: [string, string]) => ({ ...emptyRow(1), from_surah: from[0], from_ayah: from[1], to_surah: to[0], to_ayah: to[1] })
     expect(ayahSpan(row(['1', '1'], ['2', '141']), surahs)).toEqual({ kind: 'count', count: 148 })

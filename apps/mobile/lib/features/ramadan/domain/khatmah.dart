@@ -49,17 +49,33 @@ class RamadanSeason {
   bool get isOngoing => !isArchived && todayDayNumber != null;
 }
 
-/// One end of an ayah range: surah number and name (as published by the
-/// verified source) and the ayah number. Never ayah text.
-class AyahPoint {
-  const AyahPoint({required this.surah, required this.ayah, required this.surahName});
+/// Whether a surah is Meccan or Medinan, as recorded by the verified source.
+enum Revelation { meccan, medinan }
 
-  factory AyahPoint.fromJson(Map<String, dynamic> json) =>
-      AyahPoint(surah: json['surah'] as int, ayah: json['ayah'] as int, surahName: json['surah_name'] as String);
+/// One end of an ayah range: surah number, name and revelation type (as
+/// published by the verified source) and the ayah number. [text] is the
+/// verbatim ayah text when the server provides it (Tanzil Uthmani); the app
+/// never alters, truncates or composes it.
+class AyahPoint {
+  const AyahPoint({required this.surah, required this.ayah, required this.surahName, this.revelation, this.text});
+
+  factory AyahPoint.fromJson(Map<String, dynamic> json) => AyahPoint(
+    surah: json['surah'] as int,
+    ayah: json['ayah'] as int,
+    surahName: json['surah_name'] as String,
+    revelation: switch (json['revelation']) {
+      'meccan' => Revelation.meccan,
+      'medinan' => Revelation.medinan,
+      _ => null,
+    },
+    text: json['text'] as String?,
+  );
 
   final int surah;
   final int ayah;
   final String surahName;
+  final Revelation? revelation;
+  final String? text;
 }
 
 /// An inclusive range of ayahs in mushaf order (ADR-013).
@@ -77,10 +93,14 @@ class AyahRange {
   final int ayahCount;
 
   bool get withinOneSurah => start.surah == end.surah;
+
+  /// True when the server sent the opening or closing ayah text.
+  bool get hasText => start.text != null || end.text != null;
 }
 
-/// One reading assignment: an exact ayah range and/or juz numbers and a short
-/// reference. Never Qur'anic text.
+/// One reading assignment: an exact ayah range and/or juz numbers, a short
+/// reference and notes. Qur'anic text only ever comes verbatim from the server
+/// inside [ayahRange].
 class KhatmahItem {
   const KhatmahItem({
     required this.dayNumber,

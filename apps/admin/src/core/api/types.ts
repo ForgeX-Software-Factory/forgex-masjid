@@ -108,10 +108,23 @@ export interface AyahPoint {
   ayah: number
 }
 
-/** An inclusive ayah range with source surah names; never ayah text (ADR-013). */
+export type Revelation = 'meccan' | 'medinan'
+
+/**
+ * One end of a range with the source surah name and revelation type. [text]
+ * is the verbatim Tanzil Uthmani ayah text, sent only on schedule items and
+ * only when the server enables it; it is displayed unaltered (docs/09).
+ */
+export interface AyahPointNamed extends AyahPoint {
+  surah_name: string
+  revelation: Revelation
+  text?: string
+}
+
+/** An inclusive ayah range in mushaf order (ADR-013). */
 export interface AyahRange {
-  start: AyahPoint & { surah_name: string }
-  end: AyahPoint & { surah_name: string }
+  start: AyahPointNamed
+  end: AyahPointNamed
   ayah_count: number
 }
 
@@ -127,6 +140,7 @@ export interface Surah {
   number: number
   name: string
   ayah_count: number
+  revelation: Revelation
 }
 
 export interface ScheduleItem {

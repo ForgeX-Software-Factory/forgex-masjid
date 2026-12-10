@@ -498,6 +498,7 @@ paths:
                         - number
                         - name
                         - ayah_count
+                        - revelation
                       properties:
                         number:
                           type: integer
@@ -509,6 +510,8 @@ paths:
                         ayah_count:
                           type: integer
                           minimum: 3
+                        revelation:
+                          $ref: "#/components/schemas/Revelation"
                   meta:
                     type: object
                     required:
@@ -2425,18 +2428,45 @@ components:
           type: integer
           minimum: 1
           description: Must exist in the surah.
+    Revelation:
+      type: string
+      enum:
+        - meccan
+        - medinan
+      description: Whether the surah is Meccan or Medinan, as recorded in the source metadata.
     AyahPointNamed:
-      allOf:
-        - $ref: "#/components/schemas/AyahPoint"
-        - type: object
-          required:
-            - surah_name
-          properties:
-            surah_name:
-              type: string
+      type: object
+      additionalProperties: false
+      required:
+        - surah
+        - ayah
+        - surah_name
+        - revelation
+      properties:
+        surah:
+          type: integer
+          minimum: 1
+          maximum: 114
+        ayah:
+          type: integer
+          minimum: 1
+        surah_name:
+          type: string
+        revelation:
+          $ref: "#/components/schemas/Revelation"
+        text:
+          type: string
+          description: |
+            Verbatim text of this ayah from the Tanzil Uthmani edition (CC BY 3.0;
+            credit the Tanzil Project and link to https://tanzil.net), without the
+            surah-opening basmala. Present only on schedule items' ranges and only
+            when the server enables ayah text (QURAN_TEXT_ENABLED). Clients must
+            display it unaltered with the approved Qur'an font and never truncate it.
     AyahRange:
       type: object
-      description: An inclusive range of ayahs in mushaf order. Never contains ayah text.
+      description: |
+        An inclusive range of ayahs in mushaf order. Only a schedule item's range
+        may carry the text of its opening and closing ayahs; nothing else does.
       required:
         - start
         - end

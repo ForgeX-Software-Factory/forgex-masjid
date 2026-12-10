@@ -28,7 +28,7 @@ class ScheduleItemResource extends JsonResource
             'juz_end' => $this->juz_end,
             'ayah_range' => $this->ayah_start === null
                 ? null
-                : AyahRangeResource::make(new AyahRange($this->ayah_start, $this->ayah_end)),
+                : AyahRangeResource::make(new AyahRange($this->ayah_start, $this->ayah_end), withText: true),
             'reading_reference' => $this->reading_reference,
             'notes' => $this->notes,
         ];

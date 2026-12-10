@@ -118,8 +118,14 @@ void main() {
         'juz_start': 1,
         'juz_end': 1,
         'ayah_range': {
-          'start': {'surah': 1, 'ayah': 1, 'surah_name': 'سُورَةُ ٱلْفَاتِحَةِ'},
-          'end': {'surah': 2, 'ayah': 141, 'surah_name': 'سُورَةُ البَقَرَةِ'},
+          'start': {'surah': 1, 'ayah': 1, 'surah_name': 'سُورَةُ ٱلْفَاتِحَةِ', 'revelation': 'meccan'},
+          'end': {
+            'surah': 2,
+            'ayah': 141,
+            'surah_name': 'سُورَةُ البَقَرَةِ',
+            'revelation': 'medinan',
+            'text': 'PLACEHOLDER',
+          },
           'ayah_count': 148,
         },
       });
@@ -127,6 +133,11 @@ void main() {
       expect(ranged.ayahRange!.end.ayah, 141);
       expect(ranged.ayahRange!.ayahCount, 148);
       expect(ranged.ayahRange!.withinOneSurah, isFalse);
+      expect(ranged.ayahRange!.start.revelation, Revelation.meccan);
+      expect(ranged.ayahRange!.end.revelation, Revelation.medinan);
+      expect(ranged.ayahRange!.start.text, isNull);
+      expect(ranged.ayahRange!.end.text, 'PLACEHOLDER');
+      expect(ranged.ayahRange!.hasText, isTrue);
 
       final juzOnly = KhatmahItem.fromJson({'day_number': 2, 'juz_start': 2, 'juz_end': 2, 'ayah_range': null});
       expect(juzOnly.ayahRange, isNull);
