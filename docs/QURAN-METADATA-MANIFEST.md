@@ -37,7 +37,7 @@ The file is immutable reference data: administrators choose ranges from it but c
 | Committed file | `apps/api/resources/quran/tanzil/quran-uthmani.xml`, byte for byte as downloaded (`.gitattributes` disables line-ending conversion) |
 | SHA-256 | `c5052534d63d3856ce25413ff464d0b609f90169a202a1615aa8707efec81244` (also pinned in `apps/api/config/quran.php`; the server refuses a file that does not match) |
 | Licence | Creative Commons Attribution 3.0. Verbatim copies only: **changing the text is not allowed**. The source (Tanzil Project) must be clearly indicated with a link to tanzil.net, and the copyright block inside the file must be kept. |
-| Attribution shown | Mobile details sheet and admin preview, whenever ayah text is shown: «نص الآيات من مشروع تنزيل (tanzil.net) برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.» |
+| Attribution shown | Mobile details sheet and admin preview, whenever ayah text is shown: «نص الآيات من مشروع تنزيل برخصة المشاع الإبداعي CC BY 3.0، دون أي تعديل.», with a tappable link to https://tanzil.net (external browser on mobile, new tab in admin) |
 | Automated checks | 114 surahs in order, ayah counts equal to the structure metadata, 6236 non-empty ayahs; every ayah served is compared with the file (`tests/Unit/QuranTextTest.php`). Tests never contain Qur'anic text. |
 | Font | **Pending.** The approved font is KFGQPC Uthmanic Script Hafs. It is not published on the official portal (https://qurancomplex.gov.sa/fonts, checked 2026-12-10), so no font is bundled. The product owner must supply the official file and its terms. Until then the text renders in the platform Arabic font and must not be released. |
 | Reviewer approval / date | Pending: doc 09 §7 comparison set with the approved font |

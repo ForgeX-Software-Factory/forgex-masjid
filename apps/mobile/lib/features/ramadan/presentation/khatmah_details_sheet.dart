@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/links/link_launcher.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../domain/khatmah.dart';
@@ -64,10 +67,7 @@ class KhatmahItemDetails extends StatelessWidget {
           Text(l10n.khatmahNotesLabel, style: textTheme.titleSmall),
           const SizedBox(height: 4),
           Text(item.notes ?? l10n.khatmahNoNotes, style: textTheme.bodyMedium),
-          if (range != null && range.hasText) ...[
-            const Divider(height: 32),
-            Text(l10n.khatmahTextSource, style: textTheme.bodySmall),
-          ],
+          if (range != null && range.hasText) ...[const Divider(height: 32), const TanzilAttribution()],
           const SizedBox(height: 16),
           Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -75,6 +75,38 @@ class KhatmahItemDetails extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Credit required by the Tanzil text licence (CC BY 3.0): the source and a
+/// link to tanzil.net, opened in the external browser.
+class TanzilAttribution extends ConsumerWidget {
+  const TanzilAttribution({super.key});
+
+  static final Uri url = Uri.parse('https://tanzil.net');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.khatmahTextSource, style: textTheme.bodySmall),
+        TextButton.icon(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+          icon: const Icon(Icons.open_in_new, size: 18),
+          label: Text(l10n.khatmahTextSourceLink),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            if (!await ref.read(linkLauncherProvider)(url)) {
+              messenger.showSnackBar(SnackBar(content: Text(l10n.linkOpenFailed)));
+            }
+          },
+        ),
+      ],
     );
   }
 }
